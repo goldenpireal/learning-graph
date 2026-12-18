@@ -1,0 +1,3952 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Learning Graph</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#000;--fg:#fff;--cream:#f2e6c4;--dim:#b5b5b5;--line:#555;--font:"IBM Plex Serif",Georgia,serif;color-scheme:dark}
+*{box-sizing:border-box;border-radius:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.5;overflow:hidden}
+button,input,textarea,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--fg);padding:7px 12px}
+button{cursor:pointer}
+button:hover{background:var(--fg);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+input,textarea,select{width:100%;border-color:var(--line);min-width:0}
+textarea{resize:vertical;min-height:70px}
+:focus-visible{outline:2px solid var(--cream);outline-offset:2px}
+input[type=file]{padding:6px}
+a{color:var(--cream)}
+[hidden]{display:none!important}
+h1,h2,h3{font-weight:500;margin:0;text-wrap:balance}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.dim{color:var(--dim)}
+.cream{border-color:var(--cream);color:var(--cream)}
+#app{height:100%}
+.page{height:100%;overflow:auto;padding-block:28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.home{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;min-height:100%;text-align:center}
+.home h1{font-size:30px;letter-spacing:.02em}
+.home .main{font-size:20px;padding:22px 44px;border:3px double var(--fg)}
+.home .row{justify-content:center}
+.notice{border:1px solid var(--cream);color:var(--cream);padding:8px 12px;max-width:520px}
+.narrow{max-width:620px;margin:0 auto}
+.clock{font-size:clamp(46px,13vw,92px);font-variant-numeric:tabular-nums;line-height:1.1;color:var(--cream)}
+.box{border:1px solid var(--line);padding:12px}
+.res{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere}
+.graph{display:flex;flex-direction:column;height:100%}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--fg)}
+.bar button{padding:4px 10px}
+.crumbs{display:flex;gap:4px;flex-wrap:wrap;align-items:center;flex:1;min-width:150px}
+.crumbs button{border-color:transparent}
+.searchwrap{position:relative;flex:0 1 260px;min-width:160px}
+.searchwrap input{padding:4px 10px;border-color:var(--fg)}
+#results{position:absolute;top:100%;right:0;width:min(380px,90vw);max-height:60vh;overflow:auto;background:var(--bg);border:1px solid var(--cream);z-index:30}
+#results button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line)}
+.main-area{flex:1;display:flex;min-height:0;position:relative}
+#view{flex:1;position:relative;overflow:hidden;touch-action:none;cursor:grab;min-width:0;user-select:none;-webkit-user-select:none}
+#view.placing{cursor:crosshair}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#edges{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible}
+.edge{fill:none;stroke:var(--fg);stroke-width:1.5}
+.edge.sel{stroke:var(--cream);stroke-width:2.5}
+.edge.temp{stroke:var(--cream);stroke-dasharray:6 4}
+.edge.stubline{stroke-dasharray:3 4}
+.hit{fill:none;stroke:transparent;stroke-width:16;cursor:pointer}
+.node{position:absolute;width:220px;height:80px;border:1px solid var(--fg);background:var(--bg);padding:12px 14px;cursor:pointer}
+.node.coll{border:4px double var(--fg);padding:9px 11px}
+.node b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node span{font-size:12px;color:var(--dim);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.node.sel,.node.match{border-color:var(--cream)}
+.node.sel b,.node.match b{color:var(--cream)}
+.node.sel{box-shadow:0 0 0 1px var(--cream)}
+.node.drag{z-index:2;opacity:.85}
+.node.drop{border-color:var(--cream);background:var(--cream);color:#000}
+.node.drop b,.node.drop span{color:#000}
+.tag{position:absolute;right:8px;bottom:3px;font-size:11px;font-style:normal;color:var(--dim)}
+.tag.no{color:var(--cream)}
+.grp{fill:none;stroke:var(--fg);stroke-width:1.5;stroke-dasharray:2 6}
+.grp.sel{stroke:var(--cream);stroke-width:2.5}
+.gfill{fill:transparent;stroke:none;pointer-events:all}
+.glabel{fill:var(--fg);font-size:13px;pointer-events:none}
+.glabel.sel{fill:var(--cream)}
+.menu{position:absolute;z-index:5;background:var(--bg);border:1px solid var(--cream);padding:6px 8px;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;max-width:min(620px,94%)}
+.menu button{padding:3px 10px}
+.menu b{font-weight:500;color:var(--cream)}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.presets button{padding:3px 8px;font-size:12px}
+.total{font-size:24px;font-variant-numeric:tabular-nums;color:var(--cream)}
+.node.ghost{opacity:.75;border-style:dashed;pointer-events:none}
+.node.stub{width:180px;height:44px;padding:4px 8px;border-style:dashed}
+.node.stub b{font-size:12px}
+.handle{position:absolute;right:-8px;top:50%;margin-top:-7px;width:14px;height:14px;border:1px solid var(--fg);background:var(--bg);cursor:crosshair;touch-action:none}
+.node.coll .handle{right:-11px}
+.handle:hover{background:var(--cream)}
+#marquee{position:absolute;border:1px dashed var(--cream);pointer-events:none}
+.empty{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);text-align:center;color:var(--dim);pointer-events:none;width:min(420px,86%)}
+.hint{position:absolute;left:12px;bottom:10px;right:12px;font-size:12px;color:var(--dim);pointer-events:none}
+.tray{position:absolute;left:12px;top:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 24px);align-items:center}
+.tray span{background:var(--bg);padding:3px 6px}
+#panel{width:340px;border-left:1px solid var(--fg);overflow:auto;padding:16px;background:var(--bg)}
+#panel .text{white-space:pre-wrap;overflow-wrap:anywhere}
+#panel h2{overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-variant-numeric:tabular-nums}
+dt{color:var(--dim)}dd{margin:0}
+.link{text-align:left;overflow-wrap:anywhere}
+.modal{position:fixed;inset:0;background:var(--bg);z-index:50;overflow:auto;padding-block:28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.dialog{max-width:620px;margin:0 auto;border:1px solid var(--fg);padding:20px}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--bg);border:1px solid var(--cream);color:var(--cream);padding:8px 14px;z-index:60;max-width:90vw}
+@media(max-width:720px){
+  .main-area{flex-direction:column}
+  #panel{width:auto;border-left:0;border-top:1px solid var(--fg);max-height:48%}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" hidden></div>
+<script>
+(()=>{ 'use strict';
+
+/* ==================== CONSTANTS & HELPERS ==================== */
+const DATA_KEY = 'learning-graph.data';
+const BROKEN_KEY = 'learning-graph.data.broken';
+const TIMER_KEY = 'learning-graph.timer';
+const IDB_NAME = 'learning-graph';
+const IDB_VERSION = 2;
+const IDB_STORE = 'files';
+const IDB_STATE_STORE = 'state';
+
+const W = 220, H = 80, G = 20;
+const STUB_W = 180, STUB_H = 44;
+const GP = 24, BR = 48;
+const ZOOM_MIN = 0.2, ZOOM_MAX = 2.5;
+const DRAG_THRESH = 5;
+const DBL_MS = 400;
+const PARALLEL_SPACE = 36;
+
+const MOODS = ['', 'Frustrated', 'Confused', 'Okay', 'Excited', 'Proud'];
+const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const URL_RE = /^https?:\/\/\S+$/;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const SVG_TAGS = new Set(['svg', 'path', 'defs', 'marker', 'text']);
+
+const appEl = document.getElementById('app');
+const toastEl = document.getElementById('toast');
+
+function uid() {
+  let r = '';
+  for (let i = 0; i < 6; i++) r += Math.floor(Math.random() * 36).toString(36);
+  return Date.now().toString(36) + r;
+}
+
+function validId(v) {
+  return typeof v === 'string' && ID_RE.test(v);
+}
+
+function clamp(lo, hi, v) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function snap(v) {
+  return Math.round(v / G) * G;
+}
+
+function today() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function dateOfMs(ms) {
+  const d = new Date(ms);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function fmtDate(s) {
+  if (typeof s !== 'string' || !DATE_RE.test(s)) return String(s || '');
+  const [y, m, d] = s.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  if (isNaN(dt.getTime()) || dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return s;
+  return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function fmtDur(sec) {
+  sec = Math.max(0, Math.round(sec || 0));
+  if (sec < 60) return sec + 's';
+  const m = Math.floor(sec / 60);
+  if (m < 60) return m + 'm';
+  const h = Math.floor(m / 60);
+  const rm = m % 60;
+  return h + 'h ' + String(rm).padStart(2, '0') + 'm';
+}
+
+function fmtClock(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+function h(tag, props, ...kids) {
+  const el = SVG_TAGS.has(tag) ? document.createElementNS(SVG_NS, tag) : document.createElement(tag);
+  if (props) {
+    for (const [k, v] of Object.entries(props)) {
+      if (v === false || v === null || v === undefined) continue;
+      if (k.startsWith('on') && typeof v === 'function') {
+        el.addEventListener(k.slice(2).toLowerCase(), v);
+      } else if (k === 'class') {
+        if (SVG_TAGS.has(tag)) el.setAttribute('class', v);
+        else el.className = v;
+      } else if (k === 'value') {
+        el.value = v;
+      } else if (k === 'checked') {
+        el.checked = !!v;
+      } else if (v === true) {
+        el.setAttribute(k, '');
+      } else {
+        el.setAttribute(k, String(v));
+      }
+    }
+  }
+  const addKid = (kid) => {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) {
+      for (const c of kid) addKid(c);
+    } else if (kid instanceof Node) {
+      el.appendChild(kid);
+    } else {
+      el.appendChild(document.createTextNode(String(kid)));
+    }
+  };
+  for (const kid of kids) addKid(kid);
+  return el;
+}
+
+function btn(text, onclick, extraProps) {
+  return h('button', Object.assign({ type: 'button', onClick: onclick }, extraProps || {}), text);
+}
+
+let toastTimer = null;
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.hidden = false;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toastEl.hidden = true;
+    toastTimer = null;
+  }, 4500);
+}
+
+/* ==================== LAYER 4: STORAGE & ZIP ==================== */
+let saveFailed = false;
+
+function lsRead(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function lsWrite(key, val) {
+  try {
+    localStorage.setItem(key, val);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function lsRemove(key) {
+  try {
+    localStorage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// IndexedDB for PDFs with in-memory Map fallback
+let idbPromise = null;
+let idbUnavailable = false;
+const memFiles = new Map();
+
+function openIDB() {
+  if (idbUnavailable) return Promise.resolve(null);
+  if (idbPromise) return idbPromise;
+  idbPromise = new Promise((resolve) => {
+    try {
+      if (typeof indexedDB === 'undefined') {
+        idbUnavailable = true;
+        resolve(null);
+        return;
+      }
+      const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+        if (!db.objectStoreNames.contains(IDB_STATE_STORE)) {
+          db.createObjectStore(IDB_STATE_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => {
+        idbUnavailable = true;
+        resolve(null);
+      };
+    } catch {
+      idbUnavailable = true;
+      resolve(null);
+    }
+  });
+  return idbPromise;
+}
+
+async function putPdf(id, blob) {
+  memFiles.set(id, blob);
+  const db = await openIDB();
+  if (!db) return true;
+  return new Promise((resolve, reject) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(blob, id);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error || new Error('IndexedDB write failed'));
+      tx.onabort = () => reject(tx.error || new Error('IndexedDB write aborted'));
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
+async function getPdf(id) {
+  const db = await openIDB();
+  if (!db) return memFiles.get(id) || null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(id);
+      req.onsuccess = () => resolve(req.result || memFiles.get(id) || null);
+      req.onerror = () => resolve(memFiles.get(id) || null);
+    } catch {
+      resolve(memFiles.get(id) || null);
+    }
+  });
+}
+
+async function idbGetState(key) {
+  const db = await openIDB();
+  if (!db || !db.objectStoreNames.contains(IDB_STATE_STORE)) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STATE_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STATE_STORE).get(key);
+      req.onsuccess = () => resolve(req.result ?? null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function idbPutState(key, val) {
+  const db = await openIDB();
+  if (!db || !db.objectStoreNames.contains(IDB_STATE_STORE)) return false;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STATE_STORE, 'readwrite');
+      tx.objectStore(IDB_STATE_STORE).put(val, key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+async function deletePdf(id) {
+  memFiles.delete(id);
+  const db = await openIDB();
+  if (!db) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+// IEEE CRC-32
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let n = i;
+    for (let k = 0; k < 8; k++) {
+      n = (n & 1) ? (0xEDB88320 ^ (n >>> 1)) : (n >>> 1);
+    }
+    t[i] = n >>> 0;
+  }
+  return t;
+})();
+
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) {
+    c = CRC_TABLE[(c ^ bytes[i]) & 255] ^ (c >>> 8);
+  }
+  return (~c) >>> 0;
+}
+
+function buildZip(entries) {
+  // entries: [{ name: string, data: Uint8Array }]
+  const enc = new TextEncoder();
+  const locals = [];
+  const centrals = [];
+  let localOffset = 0;
+
+  for (const ent of entries) {
+    const nameBytes = enc.encode(ent.name);
+    const data = ent.data;
+    const crc = crc32(data);
+    const len = data.length;
+
+    const lh = new Uint8Array(30 + nameBytes.length + len);
+    const lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, 0, true);
+    lv.setUint16(12, 33, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, len, true);
+    lv.setUint32(22, len, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    lh.set(nameBytes, 30);
+    lh.set(data, 30 + nameBytes.length);
+    locals.push(lh);
+
+    const ch = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true);
+    cv.setUint16(14, 33, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, len, true);
+    cv.setUint32(24, len, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, localOffset, true);
+    ch.set(nameBytes, 46);
+    centrals.push(ch);
+
+    localOffset += lh.length;
+  }
+
+  let cdSize = 0;
+  for (const ch of centrals) cdSize += ch.length;
+
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, localOffset, true);
+  ev.setUint16(20, 0, true);
+
+  return new Blob([...locals, ...centrals, eocd], { type: 'application/zip' });
+}
+
+async function readZip(buffer) {
+  const bytes = new Uint8Array(buffer);
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const dec = new TextDecoder();
+
+  let eocdPos = -1;
+  const minPos = Math.max(0, bytes.length - 22 - 65535);
+  for (let i = bytes.length - 22; i >= minPos; i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) {
+      eocdPos = i;
+      break;
+    }
+  }
+  if (eocdPos < 0) throw new Error('This is not a zip file.');
+
+  const totalEntries = dv.getUint16(eocdPos + 10, true);
+  const cdOffset = dv.getUint32(eocdPos + 16, true);
+  let pos = cdOffset;
+  const result = new Map();
+
+  for (let i = 0; i < totalEntries; i++) {
+    if (pos + 46 > bytes.length || dv.getUint32(pos, true) !== 0x02014b50) {
+      throw new Error('This is not a zip file.');
+    }
+    const method = dv.getUint16(pos + 10, true);
+    const expectedCrc = dv.getUint32(pos + 16, true);
+    const compSize = dv.getUint32(pos + 20, true);
+    const nameLen = dv.getUint16(pos + 28, true);
+    const extraLen = dv.getUint16(pos + 30, true);
+    const commentLen = dv.getUint16(pos + 32, true);
+    const lhOffset = dv.getUint32(pos + 42, true);
+    const name = dec.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+    pos += 46 + nameLen + extraLen + commentLen;
+
+    if (lhOffset + 30 > bytes.length || dv.getUint32(lhOffset, true) !== 0x04034b50) {
+      throw new Error('The file is damaged: ' + name);
+    }
+    const lhNameLen = dv.getUint16(lhOffset + 26, true);
+    const lhExtraLen = dv.getUint16(lhOffset + 28, true);
+    const dataStart = lhOffset + 30 + lhNameLen + lhExtraLen;
+    const compData = bytes.subarray(dataStart, dataStart + compSize);
+
+    let uncompData;
+    if (method === 0) {
+      uncompData = new Uint8Array(compData);
+    } else if (method === 8) {
+      if (typeof DecompressionStream === 'undefined') {
+        throw new Error('This zip uses a compression the app cannot read.');
+      }
+      const ds = new DecompressionStream('deflate-raw');
+      const stream = new Blob([compData]).stream().pipeThrough(ds);
+      const ab = await new Response(stream).arrayBuffer();
+      uncompData = new Uint8Array(ab);
+    } else {
+      throw new Error('This zip uses a compression the app cannot read.');
+    }
+
+    if (crc32(uncompData) !== expectedCrc) {
+      throw new Error('The file is damaged: ' + name);
+    }
+    result.set(name, uncompData);
+  }
+  return result;
+}
+
+/* ==================== LAYER 3: DATA MODEL & RULES ==================== */
+function emptyData() {
+  return {
+    app: 'learning-graph',
+    version: 1,
+    cards: [],
+    collections: [],
+    connections: [],
+    groups: [],
+    lastBackup: 0
+  };
+}
+
+function num(v, fallback = 0) {
+  return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+}
+
+function str(v, fallback = '') {
+  return typeof v === 'string' ? v : fallback;
+}
+
+function normalizeGroups(d) {
+  const collIds = new Set(d.collections.map(c => c.id));
+  const itemLevel = new Map();
+  for (const c of d.cards) {
+    if (c.placed) itemLevel.set(c.id, c.parent);
+  }
+  for (const c of d.collections) {
+    itemLevel.set(c.id, c.parent);
+  }
+
+  const usedMembers = new Set();
+  const kept = [];
+  for (const g of d.groups) {
+    if (g.parent !== null && !collIds.has(g.parent)) continue;
+    const members = [];
+    const seen = new Set();
+    for (const mid of g.members) {
+      if (typeof mid !== 'string' || seen.has(mid)) continue;
+      seen.add(mid);
+      if (!itemLevel.has(mid)) continue;
+      if (itemLevel.get(mid) !== g.parent) continue;
+      if (usedMembers.has(mid)) continue;
+      usedMembers.add(mid);
+      members.push(mid);
+    }
+    if (members.length === 0) continue;
+    g.members = members;
+    kept.push(g);
+  }
+  d.groups = kept;
+}
+
+function clean(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('not a learning-graph file');
+  }
+  if (raw.app !== 'learning-graph') {
+    throw new Error('not a learning-graph file');
+  }
+  if (raw.version !== 1) {
+    throw new Error('made by a different version');
+  }
+
+  const out = emptyData();
+  out.lastBackup = Math.max(0, num(raw.lastBackup, 0));
+
+  const rawColls = Array.isArray(raw.collections) ? raw.collections : [];
+  const rawCards = Array.isArray(raw.cards) ? raw.cards : [];
+  const rawConns = Array.isArray(raw.connections) ? raw.connections : [];
+  const rawGroups = Array.isArray(raw.groups) ? raw.groups : [];
+
+  const collIds = new Set();
+  for (const c of rawColls) {
+    if (!c || typeof c !== 'object' || !validId(c.id) || collIds.has(c.id)) continue;
+    collIds.add(c.id);
+    const nameStr = str(c.name, '');
+    out.collections.push({
+      id: c.id,
+      parent: validId(c.parent) ? c.parent : null,
+      x: num(c.x, 0),
+      y: num(c.y, 0),
+      updatedAt: num(c.updatedAt, 0),
+      movedAt: num(c.movedAt, 0),
+      name: nameStr.trim() ? nameStr : 'Untitled',
+      description: str(c.description, '')
+    });
+  }
+
+  // Rule 4: invalid or missing parent collection -> null
+  const collMap = new Map(out.collections.map(c => [c.id, c]));
+  for (const c of out.collections) {
+    if (c.parent !== null && !collMap.has(c.parent)) c.parent = null;
+  }
+
+  // Rule 5: repair collection cycles
+  for (const c of out.collections) {
+    const visited = new Set([c.id]);
+    let cur = c;
+    while (cur.parent !== null) {
+      if (visited.has(cur.parent)) {
+        cur.parent = null;
+        break;
+      }
+      visited.add(cur.parent);
+      cur = collMap.get(cur.parent);
+      if (!cur) break;
+    }
+  }
+
+  const cardIds = new Set();
+  for (const c of rawCards) {
+    if (!c || typeof c !== 'object' || !validId(c.id) || cardIds.has(c.id)) continue;
+    cardIds.add(c.id);
+    const parent = (validId(c.parent) && collMap.has(c.parent)) ? c.parent : null;
+    const topicStr = str(c.topic, '');
+    const moodStr = str(c.mood, '');
+    const dateStr = str(c.date, '');
+    const rawRes = Array.isArray(c.resources) ? c.resources : [];
+    const resources = [];
+    for (const r of rawRes) {
+      if (!r || typeof r !== 'object' || !validId(r.id)) continue;
+      if (r.kind === 'pdf') {
+        const nameStr = str(r.name, '');
+        resources.push({
+          id: r.id,
+          kind: 'pdf',
+          name: nameStr || 'file.pdf',
+          size: Math.max(0, num(r.size, 0))
+        });
+      } else {
+        const urlStr = str(r.url, '');
+        if (!/^https?:\/\//i.test(urlStr)) continue;
+        resources.push({
+          id: r.id,
+          kind: 'link',
+          url: urlStr,
+          title: str(r.title, '')
+        });
+      }
+    }
+    out.cards.push({
+      id: c.id,
+      parent,
+      x: num(c.x, 0),
+      y: num(c.y, 0),
+      updatedAt: num(c.updatedAt, 0),
+      movedAt: num(c.movedAt, 0),
+      placed: c.placed === false ? false : true,
+      topic: topicStr.trim() ? topicStr : 'Untitled',
+      description: str(c.description, ''),
+      diary: str(c.diary, ''),
+      mood: MOODS.includes(moodStr) ? moodStr : '',
+      questions: str(c.questions, ''),
+      mistakes: str(c.mistakes, ''),
+      date: DATE_RE.test(dateStr) ? dateStr : today(),
+      type: c.type === 'timed' ? 'timed' : 'logged',
+      studySec: Math.max(0, Math.round(num(c.studySec, 0))),
+      breakSec: c.type === 'timed' ? Math.max(0, Math.round(num(c.breakSec, 0))) : 0,
+      breakCount: c.type === 'timed' ? Math.max(0, Math.round(num(c.breakCount, 0))) : 0,
+      durationEdited: c.durationEdited === true,
+      resources
+    });
+  }
+
+  const allItemIds = new Set([...cardIds, ...collIds]);
+  const connIds = new Set();
+  for (const cn of rawConns) {
+    if (!cn || typeof cn !== 'object' || !validId(cn.id) || connIds.has(cn.id)) continue;
+    if (!validId(cn.from) || !validId(cn.to) || cn.from === cn.to) continue;
+    if (!allItemIds.has(cn.from) || !allItemIds.has(cn.to)) continue;
+    connIds.add(cn.id);
+    out.connections.push({
+      id: cn.id,
+      from: cn.from,
+      to: cn.to,
+      directed: cn.directed === true,
+      note: str(cn.note, ''),
+      updatedAt: num(cn.updatedAt, 0)
+    });
+  }
+
+  const grpIds = new Set();
+  for (const g of rawGroups) {
+    if (!g || typeof g !== 'object' || !validId(g.id) || grpIds.has(g.id)) continue;
+    grpIds.add(g.id);
+    const gParent = validId(g.parent) && collMap.has(g.parent) ? g.parent : (g.parent === null ? null : '__invalid__');
+    if (gParent === '__invalid__') continue;
+    const nameStr = str(g.name, '');
+    out.groups.push({
+      id: g.id,
+      parent: gParent,
+      name: nameStr.trim() ? nameStr : 'Group',
+      description: str(g.description, ''),
+      members: Array.isArray(g.members) ? g.members.filter(m => typeof m === 'string') : [],
+      updatedAt: num(g.updatedAt, 0)
+    });
+  }
+
+  normalizeGroups(out);
+  return out;
+}
+
+/* ==================== APP STATE ==================== */
+let data = emptyData();
+let screen = 'home'; // 'home' | 'timer' | 'graph'
+let level = null; // null = All, or collection id
+let selection = { type: null, ids: [] }; // type: 'item' | 'edge' | 'group' | null
+let cameras = new Map(); // level -> {x, y, k}
+let placingCardId = null;
+let connectSourceId = null;
+let addGroupId = null;
+let searchQuery = '';
+let calcRange = defaultWeekRange();
+let timerInterval = null;
+
+function defaultWeekRange() {
+  return presetRange('week');
+}
+
+function parseStoredData(raw) {
+  if (!raw) return emptyData();
+  try {
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    return clean(parsed);
+  } catch {
+    if (typeof raw === 'string') lsWrite(BROKEN_KEY, raw);
+    return emptyData();
+  }
+}
+
+function loadData() {
+  return parseStoredData(lsRead(DATA_KEY));
+}
+
+async function initData() {
+  const idbRaw = await idbGetState(DATA_KEY);
+  if (idbRaw !== null) {
+    return parseStoredData(idbRaw);
+  }
+  // One-time migration from localStorage to IndexedDB
+  const lsRaw = lsRead(DATA_KEY);
+  if (lsRaw) {
+    const migrated = parseStoredData(lsRaw);
+    const saved = await idbPutState(DATA_KEY, JSON.stringify(migrated));
+    if (saved) lsRemove(DATA_KEY);
+    return migrated;
+  }
+  return emptyData();
+}
+
+let savePromise = Promise.resolve(true);
+
+async function persistJson(json) {
+  let ok = await idbPutState(DATA_KEY, json);
+  if (!ok) {
+    ok = lsWrite(DATA_KEY, json);
+  }
+  if (!ok) {
+    if (!saveFailed) {
+      saveFailed = true;
+      toast('This browser could not save. Download your file before closing.');
+    }
+  } else {
+    saveFailed = false;
+  }
+  return ok;
+}
+
+function save() {
+  normalizeGroups(data);
+  const json = JSON.stringify(data);
+  savePromise = savePromise.then(() => persistJson(json));
+  return savePromise;
+}
+
+function touch(o) {
+  o.updatedAt = Date.now();
+  save();
+}
+
+function nudge(o) {
+  o.movedAt = Date.now();
+  save();
+}
+
+function isInLastBackup(o) {
+  return data.lastBackup > 0 && (o.updatedAt || 0) <= data.lastBackup;
+}
+
+function getTimer() {
+  const raw = lsRead(TIMER_KEY);
+  if (!raw) return null;
+  try {
+    const t = JSON.parse(raw);
+    if (!t || typeof t !== 'object' || !Number.isFinite(t.startedAt) || !Array.isArray(t.breaks)) return null;
+    for (const b of t.breaks) {
+      if (!b || typeof b !== 'object' || !Number.isFinite(b.start)) return null;
+      if (b.end !== undefined && !Number.isFinite(b.end)) return null;
+    }
+    if (t.stoppedAt !== undefined && !Number.isFinite(t.stoppedAt)) return null;
+    return t;
+  } catch {
+    return null;
+  }
+}
+
+function setTimer(t) {
+  if (!t) {
+    lsRemove(TIMER_KEY);
+    return true;
+  }
+  return lsWrite(TIMER_KEY, JSON.stringify(t));
+}
+
+function timerStats(t, now = Date.now()) {
+  const end = t.stoppedAt !== undefined ? t.stoppedAt : now;
+  let breakMs = 0;
+  let onBreak = false;
+  for (const b of t.breaks) {
+    if (b.end === undefined) onBreak = true;
+    const bEnd = b.end !== undefined ? b.end : end;
+    breakMs += Math.max(0, bEnd - b.start);
+  }
+  const studySec = Math.max(0, Math.floor((end - t.startedAt - breakMs) / 1000));
+  const breakSec = Math.max(0, Math.floor(breakMs / 1000));
+  return { studySec, breakSec, breakCount: t.breaks.length, onBreak, stopped: t.stoppedAt !== undefined };
+}
+
+/* ==================== QUERY HELPERS ==================== */
+function getCard(id) { return data.cards.find(c => c.id === id) || null; }
+function getColl(id) { return data.collections.find(c => c.id === id) || null; }
+function getItem(id) { return getCard(id) || getColl(id); }
+function isColl(o) { return o && !('topic' in o) && !('members' in o); }
+function itemTitle(o) { return o ? (isColl(o) ? o.name : o.topic) : ''; }
+function getConn(id) { return data.connections.find(c => c.id === id) || null; }
+function getGroup(id) { return data.groups.find(g => g.id === id) || null; }
+
+function children(parent) {
+  const colls = data.collections.filter(c => c.parent === parent);
+  const cards = data.cards.filter(c => c.parent === parent && c.placed);
+  return [...colls, ...cards];
+}
+
+function unplacedCards() {
+  return data.cards.filter(c => !c.placed);
+}
+
+function levelGroups(parent) {
+  return data.groups.filter(g => g.parent === parent);
+}
+
+function itemGroup(itemId) {
+  return data.groups.find(g => g.members.includes(itemId)) || null;
+}
+
+function parentChain(collId) {
+  const chain = [];
+  let cur = collId ? getColl(collId) : null;
+  const seen = new Set();
+  while (cur && !seen.has(cur.id)) {
+    seen.add(cur.id);
+    chain.unshift(cur);
+    cur = cur.parent ? getColl(cur.parent) : null;
+  }
+  return chain;
+}
+
+function levelPath(parent, includeAll = true) {
+  const chain = parentChain(parent);
+  const names = chain.map(c => c.name);
+  if (includeAll) names.unshift('All');
+  return names.join(' > ');
+}
+
+function cardsInside(collId) {
+  const colls = new Set([collId]);
+  let added = true;
+  while (added) {
+    added = false;
+    for (const c of data.collections) {
+      if (c.parent && colls.has(c.parent) && !colls.has(c.id)) {
+        colls.add(c.id);
+        added = true;
+      }
+    }
+  }
+  return data.cards.filter(c => c.parent && colls.has(c.parent));
+}
+
+function isDescendant(itemId, ancestorCollId) {
+  if (!ancestorCollId) return true;
+  let cur = getItem(itemId);
+  const seen = new Set();
+  while (cur && cur.parent && !seen.has(cur.id)) {
+    if (cur.parent === ancestorCollId) return true;
+    seen.add(cur.id);
+    cur = getColl(cur.parent);
+  }
+  return false;
+}
+
+function representativeOnLevel(itemId, lvl) {
+  let cur = getItem(itemId);
+  if (!cur) return null;
+  if (!isColl(cur) && !cur.placed) return null;
+  const seen = new Set();
+  while (cur && !seen.has(cur.id)) {
+    if (cur.parent === lvl) return cur;
+    seen.add(cur.id);
+    cur = cur.parent ? getColl(cur.parent) : null;
+  }
+  return null;
+}
+
+/* ==================== GROUP OUTLINE & SETTLE ==================== */
+function groupShape(g, levelItems) {
+  const byId = new Map(levelItems.map(i => [i.id, i]));
+  const rects = [];
+  for (const mid of g.members) {
+    const it = byId.get(mid);
+    if (!it) continue;
+    rects.push({
+      x0: it.x - GP,
+      y0: it.y - GP,
+      x1: it.x + W + GP,
+      y1: it.y + H + GP,
+      cx: it.x + W / 2,
+      cy: it.y + H / 2
+    });
+  }
+  if (rects.length === 0) return { path: '', cells: [], label: [0, 0], bbox: [0, 0, 0, 0] };
+
+  // Union-find on padded rects
+  const n = rects.length;
+  const uf = Array.from({ length: n }, (_, i) => i);
+  const find = (a) => (uf[a] === a ? a : (uf[a] = find(uf[a])));
+  const unite = (a, b) => {
+    const ra = find(a), rb = find(b);
+    if (ra !== rb) uf[ra] = rb;
+  };
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const a = rects[i], b = rects[j];
+      if (a.x0 <= b.x1 && b.x0 <= a.x1 && a.y0 <= b.y1 && b.y0 <= a.y1) unite(i, j);
+    }
+  }
+
+  const allRects = rects.slice();
+  const maxIter = n + 3;
+  for (let step = 0; step < maxIter; step++) {
+    const roots = new Set();
+    for (let i = 0; i < n; i++) roots.add(find(i));
+    if (roots.size <= 1) break;
+
+    let bestDist = Infinity, bestI = -1, bestJ = -1;
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        if (find(i) === find(j)) continue;
+        const a = rects[i], b = rects[j];
+        const gx = Math.max(0, Math.max(a.x0, b.x0) - Math.min(a.x1, b.x1));
+        const gy = Math.max(0, Math.max(a.y0, b.y0) - Math.min(a.y1, b.y1));
+        const d = Math.hypot(gx, gy);
+        if (d < bestDist) {
+          bestDist = d;
+          bestI = i;
+          bestJ = j;
+        }
+      }
+    }
+    if (bestI < 0) break;
+    const a = rects[bestI], b = rects[bestJ];
+    const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+    const oy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+    if (ox > 0) {
+      const bw = Math.min(BR, ox);
+      const midX = (Math.max(a.x0, b.x0) + Math.min(a.x1, b.x1)) / 2;
+      const y0 = Math.min(a.y1, b.y1);
+      const y1 = Math.max(a.y0, b.y0);
+      allRects.push({ x0: midX - bw / 2, y0: Math.min(y0, y1), x1: midX + bw / 2, y1: Math.max(y0, y1) });
+    } else if (oy > 0) {
+      const bh = Math.min(BR, oy);
+      const midY = (Math.max(a.y0, b.y0) + Math.min(a.y1, b.y1)) / 2;
+      const x0 = Math.min(a.x1, b.x1);
+      const x1 = Math.max(a.x0, b.x0);
+      allRects.push({ x0: Math.min(x0, x1), y0: midY - bh / 2, x1: Math.max(x0, x1), y1: midY + bh / 2 });
+    } else {
+      const half = BR / 2;
+      const xA = a.cx, yA = a.cy, xB = b.cx, yB = b.cy;
+      allRects.push({ x0: Math.min(xA, xB) - half, y0: yA - half, x1: Math.max(xA, xB) + half, y1: yA + half });
+      allRects.push({ x0: xB - half, y0: Math.min(yA, yB) - half, x1: xB + half, y1: Math.max(yA, yB) + half });
+    }
+    unite(bestI, bestJ);
+  }
+
+  // Compressed grid
+  const xsSet = new Set(), ysSet = new Set();
+  for (const r of allRects) {
+    xsSet.add(r.x0); xsSet.add(r.x1);
+    ysSet.add(r.y0); ysSet.add(r.y1);
+  }
+  const xs = Array.from(xsSet).sort((a, b) => a - b);
+  const ys = Array.from(ysSet).sort((a, b) => a - b);
+  const cols = xs.length - 1;
+  const rows = ys.length - 1;
+  if (cols <= 0 || rows <= 0) return { path: '', cells: [], label: [0, 0], bbox: [0, 0, 0, 0] };
+
+  const covered = Array.from({ length: rows }, () => new Uint8Array(cols));
+  for (let r = 0; r < rows; r++) {
+    const cy = (ys[r] + ys[r + 1]) / 2;
+    for (let c = 0; c < cols; c++) {
+      const cx = (xs[c] + xs[c + 1]) / 2;
+      for (const rect of allRects) {
+        if (cx >= rect.x0 && cx <= rect.x1 && cy >= rect.y0 && cy <= rect.y1) {
+          covered[r][c] = 1;
+          break;
+        }
+      }
+    }
+  }
+
+  // Flood-fill outside from border
+  const outside = Array.from({ length: rows }, () => new Uint8Array(cols));
+  const q = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (r === 0 || r === rows - 1 || c === 0 || c === cols - 1) {
+        if (!covered[r][c] && !outside[r][c]) {
+          outside[r][c] = 1;
+          q.push(r, c);
+        }
+      }
+    }
+  }
+  for (let qi = 0; qi < q.length; qi += 2) {
+    const r = q[qi], c = q[qi + 1];
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (const [dr, dc] of dirs) {
+      const nr = r + dr, nc = c + dc;
+      if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && !covered[nr][nc] && !outside[nr][nc]) {
+        outside[nr][nc] = 1;
+        q.push(nr, nc);
+      }
+    }
+  }
+
+  const isInside = (r, c) => r >= 0 && r < rows && c >= 0 && c < cols && !outside[r][c];
+  const cells = [];
+  const edgeMap = new Map();
+  const ptKey = (x, y) => x + ',' + y;
+  const addEdge = (x0, y0, x1, y1) => {
+    const k = ptKey(x0, y0);
+    if (!edgeMap.has(k)) edgeMap.set(k, []);
+    edgeMap.get(k).push([x1, y1]);
+  };
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (!isInside(r, c)) continue;
+      cells.push({ x0: xs[c], y0: ys[r], x1: xs[c + 1], y1: ys[r + 1] });
+      if (!isInside(r - 1, c)) addEdge(xs[c], ys[r], xs[c + 1], ys[r]);
+      if (!isInside(r, c + 1)) addEdge(xs[c + 1], ys[r], xs[c + 1], ys[r + 1]);
+      if (!isInside(r + 1, c)) addEdge(xs[c + 1], ys[r + 1], xs[c], ys[r + 1]);
+      if (!isInside(r, c - 1)) addEdge(xs[c], ys[r + 1], xs[c], ys[r]);
+    }
+  }
+
+  // Trace loops
+  const loops = [];
+  for (const [startKey, list] of edgeMap.entries()) {
+    while (list.length > 0) {
+      const [sx, sy] = startKey.split(',').map(Number);
+      const pts = [[sx, sy]];
+      let [cx, cy] = list.pop();
+      let steps = 0;
+      while ((cx !== sx || cy !== sy) && steps++ < 100000) {
+        pts.push([cx, cy]);
+        const nextList = edgeMap.get(ptKey(cx, cy));
+        if (!nextList || nextList.length === 0) break;
+        const nxt = nextList.pop();
+        cx = nxt[0];
+        cy = nxt[1];
+      }
+      // Simplify collinear points
+      const simp = [];
+      for (let i = 0; i < pts.length; i++) {
+        const prev = pts[(i - 1 + pts.length) % pts.length];
+        const cur = pts[i];
+        const next = pts[(i + 1) % pts.length];
+        if ((prev[0] === cur[0] && cur[0] === next[0]) || (prev[1] === cur[1] && cur[1] === next[1])) continue;
+        simp.push(cur);
+      }
+      if (simp.length >= 3) loops.push(simp);
+    }
+  }
+
+  let path = '';
+  let lx = Infinity, ly = Infinity;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const loop of loops) {
+    path += 'M' + loop.map(p => p[0] + ' ' + p[1]).join('L') + 'Z';
+    for (const [px, py] of loop) {
+      if (py < ly || (py === ly && px < lx)) {
+        lx = px; ly = py;
+      }
+      if (px < minX) minX = px;
+      if (py < minY) minY = py;
+      if (px > maxX) maxX = px;
+      if (py > maxY) maxY = py;
+    }
+  }
+  if (!Number.isFinite(lx)) { lx = 0; ly = 0; minX = minY = maxX = maxY = 0; }
+  return { path, cells, label: [lx, ly], bbox: [minX, minY, maxX, maxY] };
+}
+
+function itemsOverlap(x1, y1, x2, y2) {
+  return Math.abs(x1 - x2) < W + 20 && Math.abs(y1 - y2) < H + 20;
+}
+
+function boxOverlapsCells(x, y, cells, margin = 8) {
+  const bx0 = x - margin, by0 = y - margin, bx1 = x + W + margin, by1 = y + H + margin;
+  for (const c of cells) {
+    if (bx0 < c.x1 && bx1 > c.x0 && by0 < c.y1 && by1 > c.y0) return true;
+  }
+  return false;
+}
+
+function freeSpot(parent, wx, wy, excludeIds = new Set()) {
+  const sx = snap(wx), sy = snap(wy);
+  const items = children(parent).filter(it => !excludeIds.has(it.id));
+  const groups = levelGroups(parent);
+  const shapes = groups.map(g => ({ g, shape: groupShape(g, children(parent)) }));
+
+  const isFree = (x, y) => {
+    for (const it of items) {
+      if (itemsOverlap(x, y, it.x, it.y)) return false;
+    }
+    for (const { shape } of shapes) {
+      if (boxOverlapsCells(x, y, shape.cells, 8)) return false;
+    }
+    return true;
+  };
+
+  if (isFree(sx, sy)) return [sx, sy];
+  for (let step = 1; step <= 120; step++) {
+    const d = step * G;
+    const dirs = [[0, d], [0, -d], [d, 0], [-d, 0]];
+    for (const [dx, dy] of dirs) {
+      if (isFree(sx + dx, sy + dy)) return [sx + dx, sy + dy];
+    }
+    // Also check diagonals at step distance for dense clusters
+    for (const [dx, dy] of [[d, d], [-d, d], [d, -d], [-d, -d]]) {
+      if (isFree(sx + dx, sy + dy)) return [sx + dx, sy + dy];
+    }
+  }
+  return [sx, sy];
+}
+
+function settle(parent) {
+  const groups = levelGroups(parent);
+  if (groups.length === 0) return [];
+  const movedSet = new Set();
+
+  for (let pass = 0; pass < 6; pass++) {
+    const items = children(parent);
+    const memberToGroup = new Map();
+    const shapes = new Map();
+    for (const g of groups) {
+      shapes.set(g.id, groupShape(g, items));
+      for (const mid of g.members) memberToGroup.set(mid, g.id);
+    }
+
+    const isBlocked = (item, x, y) => {
+      const ownGid = memberToGroup.get(item.id);
+      for (const g of groups) {
+        if (g.id === ownGid) continue;
+        if (boxOverlapsCells(x, y, shapes.get(g.id).cells, 8)) return true;
+      }
+      return false;
+    };
+
+    const isFree = (item, x, y) => {
+      if (isBlocked(item, x, y)) return false;
+      for (const other of items) {
+        if (other.id === item.id) continue;
+        if (itemsOverlap(x, y, other.x, other.y)) return false;
+      }
+      return true;
+    };
+
+    let movedThisPass = false;
+    for (const item of items) {
+      if (!isBlocked(item, item.x, item.y)) continue;
+      let found = null;
+      for (let step = 1; step <= 120; step++) {
+        const d = step * G;
+        const dirs = [[0, d], [0, -d], [d, 0], [-d, 0]];
+        for (const [dx, dy] of dirs) {
+          if (isFree(item, item.x + dx, item.y + dy)) {
+            found = [item.x + dx, item.y + dy];
+            break;
+          }
+        }
+        if (found) break;
+      }
+      if (found) {
+        item.x = found[0];
+        item.y = found[1];
+        movedSet.add(item);
+        movedThisPass = true;
+      }
+    }
+    if (!movedThisPass) break;
+  }
+
+  const now = Date.now();
+  const movedList = Array.from(movedSet);
+  for (const it of movedList) {
+    it.movedAt = now;
+  }
+  if (movedList.length > 0) save();
+  return movedList;
+}
+
+function settleWithToast(parent) {
+  const moved = settle(parent);
+  if (moved.length === 1) {
+    toast(`Moved “${itemTitle(moved[0])}” out of a group.`);
+  } else if (moved.length > 1) {
+    toast(`${moved.length} items moved out of a group.`);
+  }
+  return moved.length;
+}
+
+/* ==================== TOTAL TIME CALCULATOR ==================== */
+function presetRange(kind) {
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+  const fmt = (dt) => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+  if (kind === 'today') {
+    const s = fmt(now);
+    return { from: s, to: s };
+  }
+  if (kind === 'yesterday') {
+    const s = fmt(new Date(y, m, d - 1));
+    return { from: s, to: s };
+  }
+  if (kind === 'week') {
+    const back = (now.getDay() + 6) % 7;
+    const start = new Date(y, m, d - back);
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+    return { from: fmt(start), to: fmt(end) };
+  }
+  if (kind === 'lastweek') {
+    const back = (now.getDay() + 6) % 7;
+    const start = new Date(y, m, d - back - 7);
+    const end = new Date(y, m, d - back - 1);
+    return { from: fmt(start), to: fmt(end) };
+  }
+  if (kind === 'month') {
+    return { from: fmt(new Date(y, m, 1)), to: fmt(new Date(y, m + 1, 0)) };
+  }
+  if (kind === 'lastmonth') {
+    return { from: fmt(new Date(y, m - 1, 1)), to: fmt(new Date(y, m, 0)) };
+  }
+  return { from: '', to: '' };
+}
+
+function scopeCards(scope) {
+  if (scope.type === 'all') return data.cards;
+  if (scope.type === 'collection') return cardsInside(scope.id);
+  if (scope.type === 'group') {
+    const g = getGroup(scope.id);
+    if (!g) return [];
+    const set = new Set();
+    for (const mid of g.members) {
+      const card = getCard(mid);
+      if (card) set.add(card);
+      else if (getColl(mid)) {
+        for (const c of cardsInside(mid)) set.add(c);
+      }
+    }
+    return Array.from(set);
+  }
+  return [];
+}
+
+function calcTotal(scope, from, to) {
+  if (from && to && from > to) return { invalid: true };
+  const cards = scopeCards(scope);
+  let sec = 0, count = 0;
+  const days = new Set();
+  for (const c of cards) {
+    if (from && c.date < from) continue;
+    if (to && c.date > to) continue;
+    sec += c.studySec;
+    count++;
+    days.add(c.date);
+  }
+  return { invalid: false, sec, count, days: days.size };
+}
+
+function rangeLabel(from, to) {
+  if (!from && !to) return 'All dates';
+  if (from && to && from === to) return 'On ' + fmtDate(from);
+  if (from && to) return `From ${fmtDate(from)} to ${fmtDate(to)}`;
+  if (from) return `From ${fmtDate(from)} onwards`;
+  return `Up to ${fmtDate(to)}`;
+}
+
+function renderCalculator(scope, scopeName) {
+  const box = h('div', { class: 'box col' });
+  const outEl = h('div', { class: 'col', style: 'gap:4px' });
+  const fromIn = h('input', { type: 'date', value: calcRange.from });
+  const toIn = h('input', { type: 'date', value: calcRange.to });
+
+  const updateOut = () => {
+    calcRange.from = fromIn.value;
+    calcRange.to = toIn.value;
+    outEl.replaceChildren();
+    const res = calcTotal(scope, calcRange.from, calcRange.to);
+    if (res.invalid) {
+      outEl.appendChild(h('div', { class: 'notice' }, 'The From date is after the To date.'));
+      return;
+    }
+    outEl.appendChild(h('div', { class: 'dim', style: 'font-size:12px' }, `${scopeName} · ${rangeLabel(calcRange.from, calcRange.to)}`));
+    outEl.appendChild(h('div', { class: 'total' }, fmtDur(res.sec)));
+    const sWord = res.count === 1 ? '1 session' : `${res.count} sessions`;
+    const dWord = res.days === 1 ? '1 day' : `${res.days} days`;
+    outEl.appendChild(h('div', { class: 'dim', style: 'font-size:12px' }, `${sWord} on ${dWord}`));
+  };
+
+  fromIn.addEventListener('input', updateOut);
+  toIn.addEventListener('input', updateOut);
+
+  const presets = [
+    ['Today', 'today'],
+    ['Yesterday', 'yesterday'],
+    ['This week', 'week'],
+    ['Last week', 'lastweek'],
+    ['This month', 'month'],
+    ['Last month', 'lastmonth'],
+    ['All time', 'all']
+  ];
+
+  box.appendChild(h('h3', null, 'Total time'));
+  box.appendChild(h('div', { class: 'presets' }, presets.map(([lbl, k]) =>
+    btn(lbl, () => {
+      const r = presetRange(k);
+      fromIn.value = r.from;
+      toIn.value = r.to;
+      updateOut();
+    })
+  )));
+  box.appendChild(h('div', { class: 'row' }, [
+    h('label', { style: 'flex:1' }, 'From', fromIn),
+    h('label', { style: 'flex:1' }, 'To', toIn)
+  ]));
+  box.appendChild(h('div', { class: 'dim', style: 'font-size:12px' }, 'Same date in both boxes shows that day. Weeks run Monday to Sunday.'));
+  box.appendChild(outEl);
+  updateOut();
+  return box;
+}
+
+/* ==================== DIALOGS ==================== */
+let currentModal = null;
+
+function openModal(content) {
+  closeModal();
+  const modal = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true' },
+    h('div', { class: 'dialog col' }, content)
+  );
+  document.body.appendChild(modal);
+  appEl.setAttribute('inert', '');
+  currentModal = modal;
+  const focusable = modal.querySelector('input, textarea, button');
+  if (focusable) focusable.focus();
+}
+
+function closeModal() {
+  if (currentModal) {
+    currentModal.remove();
+    currentModal = null;
+  }
+  appEl.removeAttribute('inert');
+}
+
+function ask(title, text, choices) {
+  const btns = choices.map(([label, handler]) =>
+    btn(label, () => {
+      closeModal();
+      if (handler) handler();
+    })
+  );
+  openModal([
+    h('h2', null, title),
+    h('p', { style: 'margin:0' }, text),
+    h('div', { class: 'row' }, btns)
+  ]);
+}
+
+/* ==================== BACKUP DOWNLOAD & UPLOAD ==================== */
+async function downloadBackup() {
+  const started = Date.now();
+  const missingPdfs = [];
+  const entries = [];
+
+  const dataCopy = { ...data, lastBackup: started };
+  const jsonBytes = new TextEncoder().encode(JSON.stringify(dataCopy, null, 2));
+  entries.push({ name: 'data.json', data: jsonBytes });
+
+  const seenPdfIds = new Set();
+  for (const card of data.cards) {
+    for (const r of card.resources) {
+      if (r.kind !== 'pdf' || seenPdfIds.has(r.id)) continue;
+      seenPdfIds.add(r.id);
+      const blob = await getPdf(r.id);
+      if (!blob) {
+        missingPdfs.push(r.name);
+        continue;
+      }
+      const buf = await blob.arrayBuffer();
+      entries.push({ name: `files/${r.id}.pdf`, data: new Uint8Array(buf) });
+    }
+  }
+
+  const zipBlob = buildZip(entries);
+  const fileName = `my-learning-${today()}.zip`;
+
+  try {
+    if (window.claude && typeof window.claude.use === 'function') {
+      const dl = await window.claude.use('downloads');
+      if (dl && typeof dl.save === 'function') {
+        await dl.save(fileName, zipBlob);
+      } else {
+        throw new Error('fallback');
+      }
+    } else {
+      throw new Error('fallback');
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      toast('Download cancelled.');
+      return;
+    }
+    if (err && err.message !== 'fallback') {
+      toast('Download failed: ' + err.message);
+      return;
+    }
+    try {
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e2) {
+      toast('Download failed: ' + e2.message);
+      return;
+    }
+  }
+
+  data.lastBackup = started;
+  save();
+  render();
+  if (missingPdfs.length > 0) {
+    toast('Downloaded, but these PDFs were missing: ' + missingPdfs.join(', '));
+  } else {
+    toast('Your file was downloaded.');
+  }
+}
+
+function triggerUpload() {
+  const inp = h('input', { type: 'file', webkitdirectory: true, directory: true, multiple: true, style: 'display:none' });
+  inp.addEventListener('change', async () => {
+    const files = inp.files ? Array.from(inp.files) : [];
+    inp.remove();
+    if (files.length === 0) return;
+    try {
+      const map = new Map();
+      const byBase = new Map();
+      for (const f of files) {
+        const relPath = f.webkitRelativePath || f.name;
+        const slash = relPath.indexOf('/');
+        const rel = slash >= 0 ? relPath.slice(slash + 1) : relPath;
+        map.set(rel, f);
+        if (!byBase.has(f.name)) byBase.set(f.name, f);
+      }
+
+      const jsonFile = map.get('data.json') || byBase.get('data.json');
+      if (!jsonFile) {
+        toast('No data.json inside this folder.');
+        return;
+      }
+      let parsed;
+      try {
+        parsed = JSON.parse(await jsonFile.text());
+      } catch (e) {
+        toast('Could not load the folder: ' + e.message);
+        return;
+      }
+      let incoming;
+      try {
+        incoming = clean(parsed);
+      } catch (e) {
+        toast('Could not load the folder: ' + e.message);
+        return;
+      }
+
+      const findPdfFile = (res) => {
+        return map.get(`files/${res.id}.pdf`)
+          || map.get(`resources/${res.id}.pdf`)
+          || map.get(`${res.id}.pdf`)
+          || byBase.get(`${res.id}.pdf`)
+          || byBase.get(res.name)
+          || null;
+      };
+
+      const applyReplace = async () => {
+        const oldPdfs = new Set();
+        for (const c of data.cards) for (const r of c.resources) if (r.kind === 'pdf') oldPdfs.add(r.id);
+        const newPdfs = new Set();
+
+        for (const c of incoming.cards) {
+          for (const r of c.resources) {
+            if (r.kind !== 'pdf') continue;
+            newPdfs.add(r.id);
+            const f = findPdfFile(r);
+            if (f) await putPdf(r.id, new Blob([await f.arrayBuffer()], { type: 'application/pdf' }));
+          }
+        }
+        for (const pid of oldPdfs) {
+          if (!newPdfs.has(pid)) await deletePdf(pid);
+        }
+
+        data = incoming;
+        save();
+        finishUpload();
+      };
+
+      const applyMerge = async () => {
+        const oldPdfs = new Set();
+        for (const c of data.cards) for (const r of c.resources) if (r.kind === 'pdf') oldPdfs.add(r.id);
+
+        const mergeList = (existing, inc) => {
+          const m = new Map(existing.map(x => [x.id, x]));
+          const winners = new Set();
+          for (const item of inc) {
+            const cur = m.get(item.id);
+            if (!cur) {
+              m.set(item.id, item);
+              winners.add(item.id);
+            } else {
+              const incT = Math.max(item.updatedAt || 0, item.movedAt || 0);
+              const curT = Math.max(cur.updatedAt || 0, cur.movedAt || 0);
+              if (incT > curT) {
+                m.set(item.id, item);
+                winners.add(item.id);
+              }
+            }
+          }
+          return { list: Array.from(m.values()), winners };
+        };
+
+        const mc = mergeList(data.cards, incoming.cards);
+        const mcol = mergeList(data.collections, incoming.collections);
+        const mconn = mergeList(data.connections, incoming.connections);
+        const mgrp = mergeList(data.groups, incoming.groups);
+
+        const mergedRaw = {
+          app: 'learning-graph',
+          version: 1,
+          cards: mc.list,
+          collections: mcol.list,
+          connections: mconn.list,
+          groups: mgrp.list,
+          lastBackup: data.lastBackup
+        };
+        data = clean(mergedRaw);
+
+        const neededPdfs = new Set();
+        for (const c of data.cards) {
+          for (const r of c.resources) {
+            if (r.kind === 'pdf') {
+              neededPdfs.add(r.id);
+              if (mc.winners.has(c.id)) {
+                const f = findPdfFile(r);
+                if (f) await putPdf(r.id, new Blob([await f.arrayBuffer()], { type: 'application/pdf' }));
+              }
+            }
+          }
+        }
+        for (const pid of oldPdfs) {
+          if (!neededPdfs.has(pid)) await deletePdf(pid);
+        }
+
+        save();
+        finishUpload();
+      };
+
+      const finishUpload = () => {
+        level = null;
+        selection = { type: null, ids: [] };
+        cameras.clear();
+        placingCardId = null;
+        connectSourceId = null;
+        addGroupId = null;
+        render();
+        toast('Folder loaded.');
+      };
+
+      if (data.cards.length === 0 && data.collections.length === 0) {
+        await applyReplace();
+      } else {
+        ask(
+          'You already have learning data here',
+          'Replace removes what is in this browser and loads the folder. Merge keeps both and, where the same item differs, keeps the newer edit.',
+          [
+            ['Merge', applyMerge],
+            ['Replace', applyReplace],
+            ['Cancel', null]
+          ]
+        );
+      }
+    } catch (e) {
+      toast(e.message || 'Could not load the folder.');
+    }
+  });
+  document.body.appendChild(inp);
+  inp.click();
+}
+
+/* ==================== SESSION FORM ==================== */
+function openSessionForm(mode, opts = {}) {
+  // mode: 'timed' | 'log' | 'edit'
+  const timer = mode === 'timed' ? getTimer() : null;
+  const tStats = timer ? timerStats(timer) : null;
+  const existing = mode === 'edit' ? getCard(opts.cardId) : null;
+
+  const initTopic = existing ? existing.topic : '';
+  const initDesc = existing ? existing.description : '';
+  const initDate = existing ? existing.date : (timer ? dateOfMs(timer.startedAt) : today());
+  const initSec = existing ? existing.studySec : (tStats ? tStats.studySec : 0);
+  const initH = Math.floor(initSec / 3600);
+  const initM = Math.floor((initSec % 3600) / 60);
+  const initDiary = existing ? existing.diary : '';
+  const initMood = existing ? existing.mood : '';
+  const initQ = existing ? existing.questions : '';
+  const initMis = existing ? existing.mistakes : '';
+  let resList = existing ? existing.resources.map(r => ({ ...r })) : [];
+  const removedPdfIds = [];
+
+  const topicIn = h('input', { type: 'text', maxlength: 200, value: initTopic });
+  const descIn = h('textarea', null, initDesc);
+  const dateIn = h('input', { type: 'date', value: initDate });
+  const hrsIn = h('input', { type: 'number', min: 0, step: 1, value: String(initH) });
+  const minIn = h('input', { type: 'number', min: 0, max: 59, step: 1, value: String(initM) });
+  const diaryIn = h('textarea', null, initDiary);
+  const moodIn = h('select', null, MOODS.map(m => h('option', { value: m, selected: m === initMood }, m || 'Not set')));
+  const qIn = h('textarea', null, initQ);
+  const misIn = h('textarea', null, initMis);
+
+  const linkUrlIn = h('input', { type: 'text', placeholder: 'https://…' });
+  const linkTitleIn = h('input', { type: 'text', placeholder: 'Link name (optional)' });
+  const resListEl = h('div', { class: 'col', style: 'gap:4px' });
+  const errEl = h('div', { class: 'notice', role: 'alert', hidden: true });
+
+  const renderResList = () => {
+    resListEl.replaceChildren();
+    for (const r of resList) {
+      const labelText = r.kind === 'pdf' ? `PDF: ${r.name}` : (r.title ? `${r.title} · ${r.url}` : r.url);
+      resListEl.appendChild(h('div', { class: 'res' }, [
+        h('span', null, labelText),
+        btn('Remove', () => {
+          resList = resList.filter(x => x.id !== r.id);
+          if (r.kind === 'pdf' && !r.blob) removedPdfIds.push(r.id);
+          renderResList();
+        }, { style: 'padding:2px 8px;flex-shrink:0' })
+      ]));
+    }
+  };
+  renderResList();
+
+  const tryAddLink = () => {
+    let rawUrl = linkUrlIn.value.trim();
+    if (!rawUrl) return true;
+    if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawUrl)) {
+      rawUrl = 'https://' + rawUrl;
+    }
+    if (!URL_RE.test(rawUrl)) {
+      toast('Enter a web link that starts with http or https.');
+      return false;
+    }
+    resList.push({ id: uid(), kind: 'link', url: rawUrl, title: linkTitleIn.value.trim() });
+    linkUrlIn.value = '';
+    linkTitleIn.value = '';
+    renderResList();
+    return true;
+  };
+
+  const pdfInput = h('input', { type: 'file', accept: '.pdf,application/pdf', multiple: true });
+  pdfInput.addEventListener('change', () => {
+    for (const f of pdfInput.files || []) {
+      const isPdf = f.name.toLowerCase().endsWith('.pdf') || f.type === 'application/pdf';
+      if (!isPdf) {
+        toast(`${f.name} is not a PDF.`);
+        continue;
+      }
+      resList.push({ id: uid(), kind: 'pdf', name: f.name, size: f.size, blob: f });
+    }
+    pdfInput.value = '';
+    renderResList();
+  });
+
+  let durWrap;
+  let durShown = mode !== 'timed';
+  const durInputsRow = h('div', { class: 'col', style: 'gap:6px', hidden: !durShown }, [
+    h('div', { class: 'row' }, [
+      h('label', { style: 'flex:1' }, 'Study hours', hrsIn),
+      h('label', { style: 'flex:1' }, 'Minutes', minIn)
+    ]),
+    mode === 'timed' ? h('div', { class: 'dim', style: 'font-size:12px' }, 'A corrected time is marked as edited.') : null
+  ]);
+
+  if (mode === 'timed') {
+    const toggleBtn = btn('Forgot a break? Correct the time', () => {
+      durShown = true;
+      durInputsRow.hidden = false;
+      toggleBtn.hidden = true;
+    });
+    durWrap = h('div', { class: 'col', style: 'gap:8px' }, [toggleBtn, durInputsRow]);
+  } else {
+    durWrap = durInputsRow;
+  }
+
+  let saving = false;
+  const showError = (msg) => {
+    errEl.textContent = msg;
+    errEl.hidden = false;
+  };
+
+  const form = h('form', {
+    class: 'col',
+    novalidate: true,
+    onSubmit: async (e) => {
+      e.preventDefault();
+      if (saving) return;
+      errEl.hidden = true;
+
+      if (!tryAddLink()) return;
+
+      const topic = topicIn.value.trim();
+      const desc = descIn.value.trim();
+      const dateVal = dateIn.value;
+      if (!topic || !desc) {
+        showError('Add a topic and a description.');
+        return;
+      }
+      if (!dateVal || !DATE_RE.test(dateVal)) {
+        showError('Choose a date.');
+        return;
+      }
+
+      const hVal = Number(hrsIn.value || 0);
+      const mVal = Number(minIn.value || 0);
+      if (!Number.isFinite(hVal) || !Number.isFinite(mVal) || hVal < 0 || mVal < 0) {
+        showError('Duration cannot be negative.');
+        return;
+      }
+
+      const durUnchanged = (mode === 'edit' || mode === 'timed') &&
+        Math.round(hVal) === initH && Math.round(mVal) === initM;
+      const studySec = durUnchanged ? initSec : Math.round(hVal * 3600 + mVal * 60);
+
+      if (mode === 'log' && studySec <= 0) {
+        showError('Enter how long you studied.');
+        return;
+      }
+
+      saving = true;
+      try {
+        for (const r of resList) {
+          if (r.kind === 'pdf' && r.blob) {
+            await putPdf(r.id, r.blob);
+          }
+        }
+      } catch {
+        saving = false;
+        showError('A PDF could not be stored. The browser may be out of space.');
+        return;
+      }
+
+      const cleanRes = resList.map(r => {
+        if (r.kind === 'pdf') return { id: r.id, kind: 'pdf', name: r.name, size: r.size };
+        return { id: r.id, kind: 'link', url: r.url, title: r.title };
+      });
+
+      if (mode === 'edit' && existing) {
+        existing.topic = topic;
+        existing.description = desc;
+        existing.date = dateVal;
+        existing.studySec = studySec;
+        existing.durationEdited = existing.durationEdited || !durUnchanged;
+        existing.resources = cleanRes;
+        existing.diary = diaryIn.value;
+        existing.mood = moodIn.value;
+        existing.questions = qIn.value;
+        existing.mistakes = misIn.value;
+        touch(existing);
+        for (const pid of removedPdfIds) await deletePdf(pid);
+        closeModal();
+        render();
+        return;
+      }
+
+      const card = {
+        id: uid(),
+        parent: null,
+        x: 0,
+        y: 0,
+        placed: false,
+        updatedAt: 0,
+        movedAt: 0,
+        topic,
+        description: desc,
+        diary: diaryIn.value,
+        mood: moodIn.value,
+        questions: qIn.value,
+        mistakes: misIn.value,
+        date: dateVal,
+        type: mode === 'timed' ? 'timed' : 'logged',
+        studySec,
+        breakSec: mode === 'timed' && tStats ? tStats.breakSec : 0,
+        breakCount: mode === 'timed' && tStats ? tStats.breakCount : 0,
+        durationEdited: mode === 'timed' && !durUnchanged,
+        resources: cleanRes
+      };
+      data.cards.push(card);
+      touch(card);
+      if (mode === 'timed') setTimer(null);
+      closeModal();
+
+      if (opts.pos) {
+        const [fx, fy] = freeSpot(level, opts.pos.x, opts.pos.y);
+        card.parent = level;
+        card.x = fx;
+        card.y = fy;
+        card.placed = true;
+        save();
+        settleWithToast(level);
+        selection = { type: 'item', ids: [card.id] };
+        screen = 'graph';
+        render();
+      } else {
+        level = null;
+        selection = { type: null, ids: [] };
+        placingCardId = card.id;
+        screen = 'graph';
+        render();
+      }
+    }
+  });
+
+  const heading = mode === 'timed' ? 'Session finished' : (mode === 'edit' ? 'Edit session' : 'Log a session');
+  const submitLabel = mode === 'edit' ? 'Save changes' : (opts.pos ? 'Save card' : 'Save and place card');
+
+  const els = [h('h2', null, heading)];
+  if (mode === 'timed' && tStats) {
+    els.push(h('div', { class: 'dim' }, `Studied ${fmtDur(tStats.studySec)} · Breaks: ${tStats.breakCount} (${fmtDur(tStats.breakSec)})`));
+  }
+
+  els.push(
+    h('label', null, 'Topic (required)', topicIn),
+    h('label', null, 'Description (required)', descIn),
+    h('label', null, 'Date', dateIn),
+    durWrap,
+    h('div', { class: 'box col', style: 'gap:8px' }, [
+      h('div', { class: 'dim', style: 'font-size:13px' }, 'Resources'),
+      resListEl,
+      h('div', { class: 'row' }, [
+        h('div', { style: 'flex:1;min-width:160px' }, linkUrlIn),
+        h('div', { style: 'flex:1;min-width:140px' }, linkTitleIn),
+        btn('Add link', tryAddLink)
+      ]),
+      h('label', null, 'Add PDFs', pdfInput)
+    ]),
+    h('label', null, 'Diary: how did it feel? (optional)', diaryIn),
+    h('label', null, 'Mood (optional)', moodIn),
+    h('label', null, 'Questions I still have (optional)', qIn),
+    h('label', null, 'Mistakes and misconceptions (optional)', misIn),
+    errEl,
+    h('div', { class: 'row' }, [
+      h('button', { type: 'submit', class: 'cream' }, submitLabel),
+      btn(mode === 'timed' ? 'Finish later' : 'Cancel', () => closeModal()),
+      mode === 'timed' ? btn('Discard session', () => {
+        ask('Discard this session?', 'The time recorded so far will be lost.', [
+          ['Discard', () => { setTimer(null); render(); }],
+          ['Back', () => openSessionForm('timed', opts)]
+        ]);
+      }) : null
+    ])
+  );
+
+  form.append(...els.filter(Boolean));
+  openModal(form);
+}
+
+/* ==================== CREATION DIALOGS ==================== */
+function openCollectionDialog(opts = {}) {
+  // opts: { memberIds?: string[], pos?: {x, y}, onCreated?: fn }
+  const isGroupInto = opts.memberIds && opts.memberIds.length > 0;
+  const nameIn = h('input', { type: 'text', maxlength: 200 });
+  const descIn = h('textarea', null);
+
+  const form = h('form', {
+    class: 'col',
+    novalidate: true,
+    onSubmit: (e) => {
+      e.preventDefault();
+      const name = nameIn.value.trim();
+      if (!name) {
+        toast('Give the collection a name.');
+        return;
+      }
+      let targetX = opts.pos ? opts.pos.x : 0;
+      let targetY = opts.pos ? opts.pos.y : 0;
+      let inheritedGroup = null;
+
+      if (isGroupInto) {
+        const members = opts.memberIds.map(getItem).filter(Boolean);
+        if (!opts.pos && members.length > 0) {
+          targetX = Math.min(...members.map(m => m.x));
+          targetY = Math.min(...members.map(m => m.y));
+        }
+        for (const m of members) {
+          const g = itemGroup(m.id);
+          if (g && g.parent === level) {
+            inheritedGroup = g;
+            break;
+          }
+        }
+      }
+
+      const exclude = new Set(opts.memberIds || []);
+      const [fx, fy] = freeSpot(level, targetX, targetY, exclude);
+      const coll = {
+        id: uid(),
+        parent: level,
+        x: fx,
+        y: fy,
+        updatedAt: 0,
+        movedAt: 0,
+        name,
+        description: descIn.value.trim()
+      };
+      data.collections.push(coll);
+      touch(coll);
+
+      if (isGroupInto) {
+        const now = Date.now();
+        for (const mid of opts.memberIds) {
+          const it = getItem(mid);
+          if (!it) continue;
+          const [ix, iy] = freeSpot(coll.id, it.x, it.y);
+          it.parent = coll.id;
+          it.x = ix;
+          it.y = iy;
+          it.movedAt = now;
+        }
+        if (inheritedGroup) {
+          inheritedGroup.members = inheritedGroup.members.filter(id => !exclude.has(id));
+          inheritedGroup.members.push(coll.id);
+          inheritedGroup.updatedAt = now;
+        }
+        save();
+        settle(coll.id);
+      }
+
+      settleWithToast(level);
+      selection = { type: 'item', ids: [coll.id] };
+      closeModal();
+      render();
+    }
+  }, [
+    h('h2', null, isGroupInto ? 'Group into a collection' : 'New collection'),
+    h('label', null, 'Name', nameIn),
+    h('label', null, 'Description (optional)', descIn),
+    h('div', { class: 'row' }, [
+      h('button', { type: 'submit', class: 'cream' }, 'Create collection'),
+      btn('Cancel', () => closeModal())
+    ])
+  ]);
+  openModal(form);
+}
+
+function openConnectionDialog(fromId, toId) {
+  if (fromId === toId) return;
+  const fromItem = getItem(fromId);
+  const toItem = getItem(toId);
+  if (!fromItem || !toItem) return;
+
+  const noteIn = h('textarea', null);
+  const typeSel = h('select', null, [
+    h('option', { value: 'arrow' }, 'Arrow: the first led to the second'),
+    h('option', { value: 'plain' }, 'Plain line: they are related')
+  ]);
+
+  const form = h('form', {
+    class: 'col',
+    novalidate: true,
+    onSubmit: (e) => {
+      e.preventDefault();
+      const conn = {
+        id: uid(),
+        from: fromId,
+        to: toId,
+        directed: typeSel.value === 'arrow',
+        note: noteIn.value,
+        updatedAt: Date.now()
+      };
+      data.connections.push(conn);
+      save();
+      selection = { type: 'edge', ids: [conn.id] };
+      closeModal();
+      render();
+    }
+  }, [
+    h('h2', null, `${itemTitle(fromItem)} → ${itemTitle(toItem)}`),
+    h('label', null, 'How are they connected?', noteIn),
+    h('label', null, 'Type', typeSel),
+    h('div', { class: 'row' }, [
+      h('button', { type: 'submit', class: 'cream' }, 'Connect'),
+      btn('Cancel', () => closeModal())
+    ])
+  ]);
+  openModal(form);
+}
+
+function openCreateGroupDialog(memberIds) {
+  const nameIn = h('input', { type: 'text', maxlength: 200 });
+  const descIn = h('textarea', null);
+
+  const form = h('form', {
+    class: 'col',
+    novalidate: true,
+    onSubmit: (e) => {
+      e.preventDefault();
+      const name = nameIn.value.trim();
+      if (!name) {
+        toast('Give the group a name.');
+        return;
+      }
+      const now = Date.now();
+      for (const g of data.groups) {
+        const before = g.members.length;
+        g.members = g.members.filter(id => !memberIds.includes(id));
+        if (g.members.length !== before) g.updatedAt = now;
+      }
+      const grp = {
+        id: uid(),
+        parent: level,
+        name,
+        description: descIn.value,
+        members: memberIds.slice(),
+        updatedAt: now
+      };
+      data.groups.push(grp);
+      save();
+      settleWithToast(level);
+      selection = { type: 'group', ids: [grp.id] };
+      closeModal();
+      render();
+    }
+  }, [
+    h('h2', null, 'Create group'),
+    h('label', null, 'Name', nameIn),
+    h('label', null, 'Description (optional)', descIn),
+    h('div', { class: 'row' }, [
+      h('button', { type: 'submit', class: 'cream' }, 'Create group'),
+      btn('Cancel', () => closeModal())
+    ])
+  ]);
+  openModal(form);
+}
+
+function openTimeDialog() {
+  const scopeSel = h('select', null);
+  scopeSel.appendChild(h('option', { value: 'all:', selected: level === null }, 'All (everything, including sessions not placed yet)'));
+  for (const c of data.collections) {
+    const p = levelPath(c.id, false);
+    scopeSel.appendChild(h('option', { value: 'collection:' + c.id, selected: level === c.id }, `Collection: ${p}`));
+  }
+  for (const g of data.groups) {
+    const p = levelPath(g.parent, true);
+    scopeSel.appendChild(h('option', { value: 'group:' + g.id }, `Group: ${g.name} (${p})`));
+  }
+
+  const calcWrap = h('div', null);
+  const refreshCalc = () => {
+    const [t, id] = scopeSel.value.split(':');
+    const scope = t === 'all' ? { type: 'all' } : { type: t, id };
+    const label = t === 'all' ? 'All' : (t === 'collection' ? getColl(id).name : getGroup(id).name);
+    calcWrap.replaceChildren(renderCalculator(scope, label));
+  };
+  scopeSel.addEventListener('change', refreshCalc);
+  refreshCalc();
+
+  openModal([
+    h('h2', null, 'Study time'),
+    h('label', null, 'Where', scopeSel),
+    calcWrap,
+    h('div', { class: 'row' }, [btn('Close', () => closeModal())])
+  ]);
+}
+
+/* ==================== DELETE & MOVE ACTIONS ==================== */
+async function deleteCardItem(card) {
+  for (const r of card.resources) {
+    if (r.kind === 'pdf') await deletePdf(r.id);
+  }
+  data.cards = data.cards.filter(c => c.id !== card.id);
+  data.connections = data.connections.filter(cn => cn.from !== card.id && cn.to !== card.id);
+  const now = Date.now();
+  for (const g of data.groups) {
+    const b = g.members.length;
+    g.members = g.members.filter(m => m !== card.id);
+    if (g.members.length !== b) g.updatedAt = now;
+  }
+  save();
+}
+
+async function deleteCollectionRecursive(coll) {
+  const toDeleteColls = new Set([coll.id]);
+  let added = true;
+  while (added) {
+    added = false;
+    for (const c of data.collections) {
+      if (c.parent && toDeleteColls.has(c.parent) && !toDeleteColls.has(c.id)) {
+        toDeleteColls.add(c.id);
+        added = true;
+      }
+    }
+  }
+  const toDeleteCards = data.cards.filter(c => c.parent && toDeleteColls.has(c.parent));
+  for (const card of toDeleteCards) {
+    for (const r of card.resources) {
+      if (r.kind === 'pdf') await deletePdf(r.id);
+    }
+  }
+  const removedIds = new Set([...toDeleteColls, ...toDeleteCards.map(c => c.id)]);
+  data.cards = data.cards.filter(c => !removedIds.has(c.id));
+  data.collections = data.collections.filter(c => !toDeleteColls.has(c.id));
+  data.connections = data.connections.filter(cn => !removedIds.has(cn.from) && !removedIds.has(cn.to));
+  data.groups = data.groups.filter(g => !toDeleteColls.has(g.parent));
+  const now = Date.now();
+  for (const g of data.groups) {
+    const b = g.members.length;
+    g.members = g.members.filter(m => !removedIds.has(m));
+    if (g.members.length !== b) g.updatedAt = now;
+  }
+  save();
+}
+
+function moveItemToCollection(item, targetParent) {
+  const [fx, fy] = freeSpot(targetParent, 0, 0, new Set([item.id]));
+  item.parent = targetParent;
+  item.x = fx;
+  item.y = fy;
+  if (!isColl(item) && !item.placed) item.placed = true;
+  nudge(item);
+  settle(targetParent);
+  selection = { type: null, ids: [] };
+  render();
+  toast(`Moved to ${levelPath(targetParent, true)}.`);
+}
+
+function addItemsToGroup(itemIds, group) {
+  const now = Date.now();
+  let added = 0;
+  for (const id of itemIds) {
+    const it = getItem(id);
+    if (!it || it.parent !== group.parent) {
+      toast('Only items on the same level as the group can be added.');
+      continue;
+    }
+    for (const g of data.groups) {
+      if (g.id === group.id) continue;
+      const b = g.members.length;
+      g.members = g.members.filter(m => m !== id);
+      if (g.members.length !== b) g.updatedAt = now;
+    }
+    if (!group.members.includes(id)) {
+      group.members.push(id);
+      added++;
+    }
+  }
+  group.updatedAt = now;
+  save();
+  const pushed = settleWithToast(group.parent);
+  if (pushed === 0 && added > 0) {
+    toast(added === 1 ? `Added to “${group.name}”.` : `${added} items added to “${group.name}”.`);
+  }
+}
+
+function removeItemFromGroup(itemId, group) {
+  group.members = group.members.filter(m => m !== itemId);
+  group.updatedAt = Date.now();
+  save();
+  if (group.members.length === 0) {
+    if (selection.type === 'group' && selection.ids[0] === group.id) {
+      selection = { type: null, ids: [] };
+    }
+    toast('Removed. The group had no members left, so it was deleted.');
+  } else {
+    toast(`Removed from “${group.name}”.`);
+  }
+}
+
+/* ==================== REVEAL & NAVIGATION ==================== */
+function centreCameraOn(wx, wy, zoom = 1) {
+  const view = document.getElementById('view');
+  const vw = view ? view.clientWidth : window.innerWidth;
+  const vh = view ? view.clientHeight : window.innerHeight;
+  cameras.set(level, {
+    x: vw / 2 - wx * zoom,
+    y: vh / 2 - wy * zoom,
+    k: zoom
+  });
+}
+
+function revealItem(id) {
+  const it = getItem(id);
+  if (!it) return;
+  if (!isColl(it) && !it.placed) {
+    level = null;
+    selection = { type: null, ids: [] };
+    placingCardId = it.id;
+    screen = 'graph';
+    render();
+    return;
+  }
+  level = it.parent;
+  selection = { type: 'item', ids: [it.id] };
+  screen = 'graph';
+  render();
+  centreCameraOn(it.x + W / 2, it.y + H / 2, 1);
+  drawCanvas();
+}
+
+function revealConnection(connId) {
+  const cn = getConn(connId);
+  if (!cn) return;
+  const fromIt = getItem(cn.from);
+  if (!fromIt) return;
+
+  const tryLevels = [];
+  let curLvl = isColl(fromIt) || fromIt.placed ? fromIt.parent : null;
+  const seen = new Set();
+  while (true) {
+    if (!seen.has(curLvl)) {
+      seen.add(curLvl);
+      tryLevels.push(curLvl);
+    }
+    if (curLvl === null) break;
+    const c = getColl(curLvl);
+    curLvl = c ? c.parent : null;
+  }
+  for (const c of data.collections) {
+    if (!seen.has(c.id)) tryLevels.push(c.id);
+  }
+
+  for (const lvl of tryLevels) {
+    const rA = representativeOnLevel(cn.from, lvl);
+    const rB = representativeOnLevel(cn.to, lvl);
+    if (rA && rB && rA.id !== rB.id) {
+      level = lvl;
+      selection = { type: 'edge', ids: [cn.id] };
+      screen = 'graph';
+      render();
+      centreCameraOn(rA.x + W / 2, rA.y + H / 2, 1);
+      drawCanvas();
+      return;
+    }
+  }
+  revealItem(cn.from);
+}
+
+function revealGroup(grpId) {
+  const g = getGroup(grpId);
+  if (!g) return;
+  level = g.parent;
+  selection = { type: 'group', ids: [g.id] };
+  screen = 'graph';
+  render();
+  const shape = groupShape(g, children(level));
+  const [minX, minY, maxX, maxY] = shape.bbox;
+  centreCameraOn((minX + maxX) / 2, (minY + maxY) / 2, 1);
+  drawCanvas();
+}
+
+/* ==================== SEARCH ==================== */
+function makeSnippet(field, text, qLower) {
+  const idx = text.toLowerCase().indexOf(qLower);
+  if (idx < 0) return '';
+  const start = Math.max(0, idx - 25);
+  const end = Math.min(text.length, idx + qLower.length + 40);
+  return `${field}: ${start > 0 ? '…' : ''}${text.slice(start, end)}${end < text.length ? '…' : ''}`;
+}
+
+function searchAll(query) {
+  const q = query.trim().toLowerCase();
+  if (!q) return { results: [], matchedIds: new Set() };
+  const results = [];
+  const matchedIds = new Set();
+
+  for (const c of data.cards) {
+    const fields = [
+      ['Topic', c.topic],
+      ['Description', c.description],
+      ['Diary', c.diary],
+      ['Mood', c.mood],
+      ['Questions', c.questions],
+      ['Mistakes', c.mistakes],
+      ['Date', c.date + ' ' + fmtDate(c.date)]
+    ];
+    for (const r of c.resources) {
+      if (r.kind === 'pdf') fields.push(['PDF', r.name]);
+      else fields.push(['Link', (r.title ? r.title + ' ' : '') + r.url]);
+    }
+    let hit = null;
+    for (const [fname, fval] of fields) {
+      if (fval && fval.toLowerCase().includes(q)) {
+        hit = makeSnippet(fname, fval, q);
+        break;
+      }
+    }
+    if (hit) {
+      matchedIds.add(c.id);
+      if (c.placed) {
+        let p = c.parent;
+        const seen = new Set();
+        while (p && !seen.has(p)) {
+          matchedIds.add(p);
+          seen.add(p);
+          const col = getColl(p);
+          p = col ? col.parent : null;
+        }
+      }
+      results.push({
+        kind: 'item',
+        id: c.id,
+        title: c.topic,
+        where: c.placed ? levelPath(c.parent, true) : 'Unplaced',
+        snippet: hit
+      });
+    }
+  }
+
+  for (const c of data.collections) {
+    const fields = [['Name', c.name], ['Description', c.description]];
+    let hit = null;
+    for (const [fname, fval] of fields) {
+      if (fval && fval.toLowerCase().includes(q)) {
+        hit = makeSnippet(fname, fval, q);
+        break;
+      }
+    }
+    if (hit) {
+      matchedIds.add(c.id);
+      let p = c.parent;
+      const seen = new Set();
+      while (p && !seen.has(p)) {
+        matchedIds.add(p);
+        seen.add(p);
+        const col = getColl(p);
+        p = col ? col.parent : null;
+      }
+      results.push({
+        kind: 'item',
+        id: c.id,
+        title: c.name,
+        where: levelPath(c.parent, true),
+        snippet: hit
+      });
+    }
+  }
+
+  for (const g of data.groups) {
+    const fields = [['Name', g.name], ['Description', g.description]];
+    let hit = null;
+    for (const [fname, fval] of fields) {
+      if (fval && fval.toLowerCase().includes(q)) {
+        hit = makeSnippet(fname, fval, q);
+        break;
+      }
+    }
+    if (hit) {
+      matchedIds.add(g.id);
+      results.push({
+        kind: 'group',
+        id: g.id,
+        title: g.name,
+        where: levelPath(g.parent, true),
+        snippet: hit
+      });
+    }
+  }
+
+  for (const cn of data.connections) {
+    if (cn.note && cn.note.toLowerCase().includes(q)) {
+      const a = getItem(cn.from), b = getItem(cn.to);
+      results.push({
+        kind: 'edge',
+        id: cn.id,
+        title: `${itemTitle(a)} → ${itemTitle(b)}`,
+        where: 'Connection',
+        snippet: makeSnippet('Note', cn.note, q)
+      });
+    }
+  }
+
+  return { results, matchedIds };
+}
+
+/* ==================== DETAILS PANEL ==================== */
+function lastDownloadText(o) {
+  if (data.lastBackup <= 0) return 'You have not downloaded yet';
+  if ((o.updatedAt || 0) <= data.lastBackup) {
+    return `Included (${new Date(data.lastBackup).toLocaleString()})`;
+  }
+  return 'Edited since it, not included';
+}
+
+function renderPanelConnections(itemId) {
+  const conns = data.connections.filter(cn => cn.from === itemId || cn.to === itemId);
+  const box = h('div', { class: 'col', style: 'gap:6px' });
+  box.appendChild(h('h3', null, `Connections (${conns.length})`));
+  for (const cn of conns) {
+    const isFrom = cn.from === itemId;
+    const other = getItem(isFrom ? cn.to : cn.from);
+    const arrow = cn.directed ? (isFrom ? '→' : '←') : '—';
+    box.appendChild(btn(`${arrow} ${itemTitle(other)}${cn.note ? ': ' + cn.note : ''}`, () => {
+      selection = { type: 'edge', ids: [cn.id] };
+      render();
+    }, { class: 'link' }));
+  }
+  box.appendChild(btn('Connect to…', () => {
+    connectSourceId = itemId;
+    drawCanvas();
+  }));
+  return box;
+}
+
+function renderInsideDropdown(item) {
+  const sel = h('select', null);
+  sel.appendChild(h('option', { value: '', selected: item.parent === null }, 'All'));
+  for (const c of data.collections) {
+    if (c.id === item.id) continue;
+    if (isColl(item) && isDescendant(c.id, item.id)) continue;
+    sel.appendChild(h('option', { value: c.id, selected: item.parent === c.id }, levelPath(c.id, true)));
+  }
+  sel.addEventListener('change', () => {
+    const target = sel.value || null;
+    if (target !== item.parent) moveItemToCollection(item, target);
+  });
+  return h('label', null, 'Inside collection', sel);
+}
+
+function renderGroupDropdown(item) {
+  if (!isColl(item) && !item.placed) return null;
+  const groups = levelGroups(item.parent);
+  const curGrp = itemGroup(item.id);
+  const sel = h('select', null);
+  sel.appendChild(h('option', { value: '', selected: !curGrp }, 'None'));
+  for (const g of groups) {
+    sel.appendChild(h('option', { value: g.id, selected: curGrp && curGrp.id === g.id }, g.name));
+  }
+  sel.addEventListener('change', () => {
+    const gid = sel.value;
+    if (!gid) {
+      if (curGrp) {
+        removeItemFromGroup(item.id, curGrp);
+        render();
+      }
+    } else {
+      const target = getGroup(gid);
+      if (target) {
+        addItemsToGroup([item.id], target);
+        render();
+      }
+    }
+  });
+  return h('label', null, 'Group', sel);
+}
+
+function renderPanel() {
+  if (selection.ids.length !== 1) return null;
+  const panel = h('aside', { id: 'panel', class: 'col' });
+  const closeBtn = btn('Close', () => {
+    selection = { type: null, ids: [] };
+    render();
+  });
+
+  if (selection.type === 'item') {
+    const item = getItem(selection.ids[0]);
+    if (!item) return null;
+
+    if (!isColl(item)) {
+      // Card panel
+      const lastDlDd = h('dd', null, lastDownloadText(item));
+      const dlList = h('dl', null, [
+        h('dt', null, 'Date'), h('dd', null, fmtDate(item.date)),
+        h('dt', null, 'Study time'), h('dd', null, fmtDur(item.studySec) + (item.durationEdited ? ' (edited)' : '')),
+        h('dt', null, 'Session'), h('dd', null, item.type === 'timed' ? 'Timed' : 'Logged')
+      ]);
+      if (item.type === 'timed') {
+        dlList.append(
+          h('dt', null, 'Break time'), h('dd', null, fmtDur(item.breakSec)),
+          h('dt', null, 'Breaks'), h('dd', null, String(item.breakCount))
+        );
+      }
+      dlList.append(h('dt', null, 'Last download'), lastDlDd);
+      if (item.mood) dlList.append(h('dt', null, 'Mood'), h('dd', null, item.mood));
+
+      const diaryIn = h('textarea', null, item.diary);
+      diaryIn.addEventListener('input', () => {
+        item.diary = diaryIn.value;
+        touch(item);
+        lastDlDd.textContent = lastDownloadText(item);
+        drawCanvas();
+      });
+
+      panel.append(
+        h('div', { class: 'row' }, [
+          btn('Edit', () => openSessionForm('edit', { cardId: item.id }), { class: 'cream' }),
+          closeBtn
+        ]),
+        h('h2', null, item.topic),
+        dlList,
+        renderGroupDropdown(item),
+        item.description ? h('div', { class: 'col', style: 'gap:4px' }, [h('h3', null, 'Description'), h('div', { class: 'text' }, item.description)]) : null,
+        item.resources.length > 0 ? h('div', { class: 'col', style: 'gap:4px' }, [
+          h('h3', null, 'Resources'),
+          ...item.resources.map(r => {
+            if (r.kind === 'link') {
+              return h('div', { class: 'res' }, h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer' }, r.title || r.url));
+            }
+            return h('div', { class: 'res' }, [
+              h('span', null, r.name),
+              btn('Save copy', async () => {
+                const blob = await getPdf(r.id);
+                if (!blob) {
+                  toast('This PDF is not in this browser.');
+                  return;
+                }
+                const safeName = r.name.replace(/[^A-Za-z0-9 ._ -]/g, '_');
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = safeName;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 60000);
+              }, { style: 'padding:2px 8px;flex-shrink:0' })
+            ]);
+          })
+        ]) : null,
+        h('label', null, 'Diary (optional)', diaryIn),
+        item.questions ? h('div', { class: 'col', style: 'gap:4px' }, [h('h3', null, 'Questions'), h('div', { class: 'text' }, item.questions)]) : null,
+        item.mistakes ? h('div', { class: 'col', style: 'gap:4px' }, [h('h3', null, 'Mistakes'), h('div', { class: 'text' }, item.mistakes)]) : null,
+        renderPanelConnections(item.id),
+        renderInsideDropdown(item),
+        btn('Delete card', () => {
+          ask(`Delete “${item.topic}”?`, 'The card, its PDFs and its connections will be removed.', [
+            ['Delete', async () => {
+              await deleteCardItem(item);
+              selection = { type: null, ids: [] };
+              render();
+            }],
+            ['Cancel', null]
+          ]);
+        })
+      );
+      return panel;
+    } else {
+      // Collection panel
+      const count = cardsInside(item.id).length;
+      const nameIn = h('input', { type: 'text', maxlength: 200, value: item.name });
+      const descIn = h('textarea', null, item.description);
+      const titleEl = h('div', { class: 'dim', style: 'font-size:13px' }, `Collection · ${count} ${count === 1 ? 'card' : 'cards'} inside`);
+
+      nameIn.addEventListener('input', () => {
+        const v = nameIn.value.trim();
+        if (!v) return;
+        item.name = v;
+        touch(item);
+        drawCanvas();
+      });
+      descIn.addEventListener('input', () => {
+        item.description = descIn.value;
+        touch(item);
+        drawCanvas();
+      });
+
+      panel.append(
+        h('div', { class: 'row' }, [
+          btn('Open', () => {
+            level = item.id;
+            selection = { type: null, ids: [] };
+            render();
+          }, { class: 'cream' }),
+          closeBtn
+        ]),
+        titleEl,
+        h('label', null, 'Name', nameIn),
+        h('label', null, 'Description', descIn),
+        renderGroupDropdown(item),
+        renderCalculator({ type: 'collection', id: item.id }, item.name),
+        renderPanelConnections(item.id),
+        renderInsideDropdown(item),
+        btn('Delete collection', () => {
+          ask(`Delete “${item.name}”?`, 'Choose what happens to the things inside it.', [
+            ['Keep contents (move up one level)', () => {
+              const targetParent = item.parent;
+              const now = Date.now();
+              for (const c of data.collections) {
+                if (c.parent === item.id) {
+                  const [fx, fy] = freeSpot(targetParent, c.x, c.y, new Set([c.id, item.id]));
+                  c.parent = targetParent;
+                  c.x = fx; c.y = fy; c.movedAt = now;
+                }
+              }
+              for (const c of data.cards) {
+                if (c.parent === item.id) {
+                  const [fx, fy] = freeSpot(targetParent, c.x, c.y, new Set([c.id, item.id]));
+                  c.parent = targetParent;
+                  c.x = fx; c.y = fy; c.movedAt = now;
+                }
+              }
+              data.collections = data.collections.filter(c => c.id !== item.id);
+              data.connections = data.connections.filter(cn => cn.from !== item.id && cn.to !== item.id);
+              data.groups = data.groups.filter(g => g.parent !== item.id);
+              for (const g of data.groups) g.members = g.members.filter(m => m !== item.id);
+              save();
+              settle(targetParent);
+              selection = { type: null, ids: [] };
+              render();
+            }],
+            ['Delete everything inside', async () => {
+              await deleteCollectionRecursive(item);
+              selection = { type: null, ids: [] };
+              render();
+            }],
+            ['Cancel', null]
+          ]);
+        })
+      );
+      return panel;
+    }
+  }
+
+  if (selection.type === 'edge') {
+    const cn = getConn(selection.ids[0]);
+    if (!cn) return null;
+    const fromIt = getItem(cn.from);
+    const toIt = getItem(cn.to);
+    const noteIn = h('textarea', null, cn.note);
+    noteIn.addEventListener('input', () => {
+      cn.note = noteIn.value;
+      touch(cn);
+      drawCanvas();
+    });
+    const typeSel = h('select', null, [
+      h('option', { value: 'arrow', selected: cn.directed }, 'Arrow'),
+      h('option', { value: 'plain', selected: !cn.directed }, 'Plain line')
+    ]);
+    typeSel.addEventListener('change', () => {
+      cn.directed = typeSel.value === 'arrow';
+      touch(cn);
+      render();
+    });
+
+    panel.append(
+      h('div', { class: 'row' }, [closeBtn]),
+      h('h2', null, 'Connection'),
+      btn(itemTitle(fromIt), () => revealItem(cn.from), { class: 'link' }),
+      h('div', { class: 'dim', style: 'text-align:center' }, cn.directed ? 'leads to ↓' : 'is related to'),
+      btn(itemTitle(toIt), () => revealItem(cn.to), { class: 'link' }),
+      h('label', null, 'Note', noteIn),
+      h('label', null, 'Type', typeSel),
+      cn.directed ? btn('Reverse direction', () => {
+        const tmp = cn.from; cn.from = cn.to; cn.to = tmp;
+        touch(cn);
+        render();
+      }) : null,
+      btn('Delete connection', () => {
+        ask('Delete connection?', 'The two items stay. Only the link and its note are removed.', [
+          ['Delete', () => {
+            data.connections = data.connections.filter(x => x.id !== cn.id);
+            save();
+            selection = { type: null, ids: [] };
+            render();
+          }],
+          ['Cancel', null]
+        ]);
+      })
+    );
+    return panel;
+  }
+
+  if (selection.type === 'group') {
+    const g = getGroup(selection.ids[0]);
+    if (!g) return null;
+    const nameIn = h('input', { type: 'text', maxlength: 200, value: g.name });
+    const descIn = h('textarea', null, g.description);
+    nameIn.addEventListener('input', () => {
+      const v = nameIn.value.trim();
+      if (!v) return;
+      g.name = v;
+      touch(g);
+      drawCanvas();
+    });
+    descIn.addEventListener('input', () => {
+      g.description = descIn.value;
+      touch(g);
+      drawCanvas();
+    });
+
+    const memRows = g.members.map(mid => {
+      const it = getItem(mid);
+      if (!it) return null;
+      return h('div', { class: 'res' }, [
+        btn(itemTitle(it), () => revealItem(mid), { class: 'link', style: 'border:0;padding:2px 4px;flex:1' }),
+        btn('Remove', () => {
+          removeItemFromGroup(mid, g);
+          render();
+        }, { style: 'padding:2px 8px;flex-shrink:0' })
+      ]);
+    }).filter(Boolean);
+
+    panel.append(
+      h('div', { class: 'row' }, [closeBtn]),
+      h('div', { class: 'dim', style: 'font-size:13px' }, `Group · ${g.members.length} ${g.members.length === 1 ? 'item' : 'items'}`),
+      h('label', null, 'Name', nameIn),
+      h('label', null, 'Description', descIn),
+      renderCalculator({ type: 'group', id: g.id }, g.name),
+      h('div', { class: 'col', style: 'gap:6px' }, [
+        h('h3', null, 'Members'),
+        ...memRows,
+        btn('Add items…', () => {
+          addGroupId = g.id;
+          drawCanvas();
+        })
+      ]),
+      btn('Ungroup', () => {
+        ask(`Ungroup “${g.name}”?`, 'Only the dotted outline is removed. The cards and collections stay where they are.', [
+          ['Ungroup', () => {
+            data.groups = data.groups.filter(x => x.id !== g.id);
+            save();
+            selection = { type: null, ids: [] };
+            render();
+          }],
+          ['Cancel', null]
+        ]);
+      })
+    );
+    return panel;
+  }
+
+  return null;
+}
+
+/* ==================== LAYER 2: GRAPH CANVAS ==================== */
+let canvasEls = null; // { view, world, svg, empty, tray, hint, menu, marquee }
+let dragState = null;
+let lastClickInfo = { time: 0, target: null, id: null };
+let searchMatchedIds = new Set();
+
+function getCamera() {
+  if (!cameras.has(level)) {
+    fitCamera();
+  }
+  return cameras.get(level);
+}
+
+function fitCamera() {
+  const view = canvasEls ? canvasEls.view : document.getElementById('view');
+  const vw = view && view.clientWidth > 0 ? view.clientWidth : window.innerWidth;
+  const vh = view && view.clientHeight > 0 ? view.clientHeight : Math.max(300, window.innerHeight - 60);
+
+  const items = children(level);
+  if (items.length === 0) {
+    cameras.set(level, { x: vw / 2 - W / 2, y: vh / 2 - H / 2, k: 1 });
+    return;
+  }
+
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const it of items) {
+    if (it.x < minX) minX = it.x;
+    if (it.y < minY) minY = it.y;
+    if (it.x + W > maxX) maxX = it.x + W;
+    if (it.y + H > maxY) maxY = it.y + H;
+  }
+
+  const hasExternalStubs = level !== null && data.connections.some(cn => {
+    const rA = representativeOnLevel(cn.from, level);
+    const rB = representativeOnLevel(cn.to, level);
+    return (rA && !rB) || (!rA && rB);
+  });
+
+  const padX = hasExternalStubs ? 230 : 60;
+  const padY = 80;
+  minX -= padX; maxX += padX;
+  minY -= padY; maxY += padY;
+
+  const bw = Math.max(1, maxX - minX);
+  const bh = Math.max(1, maxY - minY);
+  const k = clamp(ZOOM_MIN, 1, Math.min(vw / bw, vh / bh));
+  const x = (vw - bw * k) / 2 - minX * k;
+  const y = (vh - bh * k) / 2 - minY * k;
+  cameras.set(level, { x, y, k });
+}
+
+function applyCamera() {
+  if (!canvasEls) return;
+  const cam = getCamera();
+  canvasEls.world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`;
+
+  let s = G * 2 * cam.k;
+  while (s < 24) s *= 2;
+  const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}"><path d="M0 .5H${s}M.5 0V${s}" stroke="#fff" stroke-opacity="0.13" fill="none"/></svg>`;
+  canvasEls.view.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svgStr)}")`;
+  canvasEls.view.style.backgroundPosition = `${cam.x}px ${cam.y}px`;
+  canvasEls.view.style.backgroundSize = `${s}px ${s}px`;
+}
+
+function screenToWorld(clientX, clientY) {
+  const rect = canvasEls.view.getBoundingClientRect();
+  const cam = getCamera();
+  return {
+    x: (clientX - rect.left - cam.x) / cam.k,
+    y: (clientY - rect.top - cam.y) / cam.k
+  };
+}
+
+function borderAnchor(cx, cy, hw, hh, tx, ty) {
+  const dx = tx - cx, dy = ty - cy;
+  if (dx === 0 && dy === 0) return [cx, cy];
+  const sx = dx === 0 ? Infinity : hw / Math.abs(dx);
+  const sy = dy === 0 ? Infinity : hh / Math.abs(dy);
+  const s = Math.min(sx, sy);
+  return [cx + dx * s, cy + dy * s];
+}
+
+function drawCanvas() {
+  if (!canvasEls || screen !== 'graph') return;
+  const { view, world, svg, empty, tray, hint, menu } = canvasEls;
+
+  // Remove old nodes (keep svg)
+  for (const el of Array.from(world.children)) {
+    if (el !== svg) el.remove();
+  }
+
+  // Clear SVG & rebuild defs
+  svg.replaceChildren(
+    h('defs', null, [
+      h('marker', { id: 'aw', viewBox: '0 0 10 10', refX: 10, refY: 5, markerWidth: 11, markerHeight: 11, markerUnits: 'userSpaceOnUse', orient: 'auto' },
+        h('path', { d: 'M0 0L10 5L0 10Z', fill: '#fff' })
+      ),
+      h('marker', { id: 'ac', viewBox: '0 0 10 10', refX: 10, refY: 5, markerWidth: 11, markerHeight: 11, markerUnits: 'userSpaceOnUse', orient: 'auto' },
+        h('path', { d: 'M0 0L10 5L0 10Z', fill: '#f2e6c4' })
+      )
+    ])
+  );
+
+  const items = children(level);
+  const groups = levelGroups(level);
+
+  // 1. Groups (underneath)
+  for (const g of groups) {
+    const shape = groupShape(g, items);
+    if (!shape.path) continue;
+    const isSel = (selection.type === 'group' && selection.ids.includes(g.id)) || searchMatchedIds.has(g.id);
+    svg.appendChild(h('path', { d: shape.path, class: 'gfill', 'data-group': g.id }));
+    svg.appendChild(h('path', { d: shape.path, class: 'grp' + (isSel ? ' sel' : '') }));
+    svg.appendChild(h('text', {
+      x: shape.label[0] + 6,
+      y: shape.label[1] - 8,
+      class: 'glabel' + (isSel ? ' sel' : '')
+    }, g.name));
+  }
+
+  // 2. Connections (edges)
+  const pairGroups = new Map();
+  const extConns = [];
+  for (const cn of data.connections) {
+    const rA = representativeOnLevel(cn.from, level);
+    const rB = representativeOnLevel(cn.to, level);
+    if (rA && rB) {
+      if (rA.id === rB.id) continue;
+      const key = rA.id < rB.id ? rA.id + '|' + rB.id : rB.id + '|' + rA.id;
+      if (!pairGroups.has(key)) pairGroups.set(key, []);
+      pairGroups.get(key).push({ cn, rA, rB });
+    } else if (level !== null && (rA || rB)) {
+      const near = rA || rB;
+      const farId = rA ? cn.to : cn.from;
+      const far = getItem(farId);
+      if (far && (isColl(far) || far.placed)) {
+        extConns.push({ cn, near, far, outgoing: !!rA });
+      }
+    }
+  }
+
+  const singleItemSel = selection.type === 'item' && selection.ids.length === 1 ? selection.ids[0] : null;
+  for (const list of pairGroups.values()) {
+    list.forEach(({ cn, rA, rB }, idx) => {
+      const ax = rA.x + W / 2, ay = rA.y + H / 2;
+      const bx = rB.x + W / 2, by = rB.y + H / 2;
+      let dStr;
+      if (idx === 0) {
+        const [p1x, p1y] = borderAnchor(ax, ay, W / 2, H / 2, bx, by);
+        const [p2x, p2y] = borderAnchor(bx, by, W / 2, H / 2, ax, ay);
+        dStr = `M${p1x} ${p1y}L${p2x} ${p2y}`;
+      } else {
+        const mag = Math.ceil(idx / 2) * PARALLEL_SPACE;
+        const sign = (idx % 2 === 1 ? 1 : -1) * (rA.id > rB.id ? -1 : 1);
+        const offset = mag * sign;
+        const dx = bx - ax, dy = by - ay;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        const mx = (ax + bx) / 2 + nx * offset;
+        const my = (ay + by) / 2 + ny * offset;
+        const [p1x, p1y] = borderAnchor(ax, ay, W / 2, H / 2, mx, my);
+        const [p2x, p2y] = borderAnchor(bx, by, W / 2, H / 2, mx, my);
+        dStr = `M${p1x} ${p1y}L${mx} ${my}L${p2x} ${p2y}`;
+      }
+      const isSel = (selection.type === 'edge' && selection.ids.includes(cn.id)) ||
+        (singleItemSel && (rA.id === singleItemSel || rB.id === singleItemSel));
+      const attrs = {
+        d: dStr,
+        class: 'edge' + (isSel ? ' sel' : '')
+      };
+      if (cn.directed) attrs['marker-end'] = isSel ? 'url(#ac)' : 'url(#aw)';
+      svg.appendChild(h('path', attrs));
+      svg.appendChild(h('path', { d: dStr, class: 'hit', 'data-edge': cn.id }));
+    });
+  }
+
+  // 3. External stubs
+  const stubNodes = [];
+  if (extConns.length > 0 && items.length > 0) {
+    let minX = Infinity, maxX = -Infinity;
+    for (const it of items) {
+      if (it.x < minX) minX = it.x;
+      if (it.x > maxX) maxX = it.x;
+    }
+    const rightYs = [];
+    const leftYs = [];
+    for (const ec of extConns) {
+      const sx = ec.outgoing ? maxX + W + 100 : minX - 280;
+      const usedYs = ec.outgoing ? rightYs : leftYs;
+      let sy = ec.near.y + 18;
+      while (usedYs.some(uy => Math.abs(uy - sy) < 56)) sy += 56;
+      usedYs.push(sy);
+
+      const ncx = ec.near.x + W / 2, ncy = ec.near.y + H / 2;
+      const scx = sx + STUB_W / 2, scy = sy + STUB_H / 2;
+      const [pNearX, pNearY] = borderAnchor(ncx, ncy, W / 2, H / 2, scx, scy);
+      const [pStubX, pStubY] = borderAnchor(scx, scy, STUB_W / 2, STUB_H / 2, ncx, ncy);
+      const dStr = ec.outgoing ? `M${pNearX} ${pNearY}L${pStubX} ${pStubY}` : `M${pStubX} ${pStubY}L${pNearX} ${pNearY}`;
+      const isSel = selection.type === 'edge' && selection.ids.includes(ec.cn.id);
+      const attrs = { d: dStr, class: 'edge stubline' + (isSel ? ' sel' : '') };
+      if (ec.cn.directed) attrs['marker-end'] = isSel ? 'url(#ac)' : 'url(#aw)';
+      svg.appendChild(h('path', attrs));
+      svg.appendChild(h('path', { d: dStr, class: 'hit', 'data-edge': ec.cn.id }));
+
+      stubNodes.push(
+        h('div', {
+          class: 'node stub',
+          'data-stub': ec.far.id,
+          style: `left:${sx}px;top:${sy}px`
+        }, [
+          h('b', null, itemTitle(ec.far)),
+          h('span', null, levelPath(ec.far.parent, true))
+        ])
+      );
+    }
+  }
+
+  // Temporary link line
+  if (dragState && dragState.kind === 'link') {
+    const src = getItem(dragState.sourceId);
+    if (src) {
+      const x1 = src.x + W, y1 = src.y + H / 2;
+      svg.appendChild(h('path', {
+        d: `M${x1} ${y1}L${dragState.wx} ${dragState.wy}`,
+        class: 'edge temp',
+        'marker-end': 'url(#ac)'
+      }));
+    }
+  }
+
+  // 4. Nodes
+  const draggingIds = dragState && dragState.kind === 'node' ? dragState.ids : new Set();
+  const dropTargetId = dragState && dragState.kind === 'node' ? dragState.dropTargetId : null;
+
+  for (const it of items) {
+    const coll = isColl(it);
+    const isSel = selection.type === 'item' && selection.ids.includes(it.id);
+    const isMatch = searchMatchedIds.has(it.id);
+    const isDrag = draggingIds.has(it.id);
+    const isDrop = dropTargetId === it.id;
+
+    let cls = 'node';
+    if (coll) cls += ' coll';
+    if (isSel) cls += ' sel';
+    if (isMatch) cls += ' match';
+    if (isDrag) cls += ' drag';
+    if (isDrop) cls += ' drop';
+
+    const sub = coll
+      ? (() => { const n = cardsInside(it.id).length; return `${n} ${n === 1 ? 'card' : 'cards'} inside`; })()
+      : `${fmtDate(it.date)} · ${fmtDur(it.studySec)}`;
+
+    const kids = [
+      h('b', null, itemTitle(it)),
+      h('span', null, sub),
+      h('i', { class: 'handle', title: 'Drag to connect' })
+    ];
+    if (!coll) {
+      const inBk = isInLastBackup(it);
+      kids.push(h('i', { class: 'tag' + (inBk ? '' : ' no') }, inBk ? 'In last download' : 'Not in last download'));
+    }
+
+    world.appendChild(h('div', {
+      class: cls,
+      'data-id': it.id,
+      tabindex: '0',
+      style: `left:${it.x}px;top:${it.y}px`
+    }, kids));
+  }
+
+  for (const sn of stubNodes) world.appendChild(sn);
+
+  // Placing ghost
+  if (placingCardId && dragState && dragState.ghostX !== undefined) {
+    const pc = getCard(placingCardId);
+    if (pc) {
+      world.appendChild(h('div', {
+        class: 'node ghost',
+        style: `left:${dragState.ghostX}px;top:${dragState.ghostY}px`
+      }, [
+        h('b', null, pc.topic),
+        h('span', null, `${fmtDate(pc.date)} · ${fmtDur(pc.studySec)}`)
+      ]));
+    }
+  }
+
+  // 5. Empty text, hint, tray, cursor, multi-select menu
+  empty.hidden = items.length > 0;
+  hint.hidden = items.length === 0;
+
+  if (placingCardId) view.classList.add('placing');
+  else view.classList.remove('placing');
+
+  tray.replaceChildren();
+  if (placingCardId) {
+    const pc = getCard(placingCardId);
+    tray.append(
+      h('span', { class: 'cream' }, `Click an empty spot to place “${pc ? pc.topic : ''}”`),
+      btn('Place later', () => { placingCardId = null; drawCanvas(); })
+    );
+  } else if (connectSourceId) {
+    const src = getItem(connectSourceId);
+    tray.append(
+      h('span', { class: 'cream' }, `Click a card or collection to connect from “${itemTitle(src)}”`),
+      btn('Cancel', () => { connectSourceId = null; drawCanvas(); })
+    );
+  } else if (addGroupId) {
+    const grp = getGroup(addGroupId);
+    tray.append(
+      h('span', { class: 'cream' }, `Click cards or collections to add to “${grp ? grp.name : ''}”`),
+      btn('Done', () => { addGroupId = null; drawCanvas(); })
+    );
+  } else {
+    const unp = unplacedCards();
+    if (unp.length > 0) {
+      tray.appendChild(h('span', null, 'Unplaced:'));
+      for (const uc of unp) {
+        tray.appendChild(btn(uc.topic, () => {
+          placingCardId = uc.id;
+          drawCanvas();
+        }));
+      }
+    }
+  }
+
+  applyCamera();
+  positionMultiMenu();
+}
+
+function positionMultiMenu() {
+  if (!canvasEls) return;
+  const { view, menu } = canvasEls;
+  if (selection.type !== 'item' || selection.ids.length < 2) {
+    menu.hidden = true;
+    menu.replaceChildren();
+    return;
+  }
+
+  const selItems = selection.ids.map(getItem).filter(Boolean);
+  if (selItems.length < 2) {
+    menu.hidden = true;
+    return;
+  }
+
+  const cam = getCamera();
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const it of selItems) {
+    if (it.x < minX) minX = it.x;
+    if (it.y < minY) minY = it.y;
+    if (it.x + W > maxX) maxX = it.x + W;
+    if (it.y + H > maxY) maxY = it.y + H;
+  }
+  const sLeft = minX * cam.k + cam.x;
+  const sTop = minY * cam.k + cam.y;
+  const sBottom = maxY * cam.k + cam.y;
+
+  const groups = levelGroups(level);
+  const addSel = groups.length > 0 ? h('select', { style: 'width:auto;padding:3px 8px' }, [
+    h('option', { value: '' }, 'Add to group…'),
+    ...groups.map(g => h('option', { value: g.id }, g.name))
+  ]) : null;
+  if (addSel) {
+    addSel.addEventListener('change', () => {
+      const g = getGroup(addSel.value);
+      if (g) {
+        addItemsToGroup(selection.ids, g);
+        render();
+      }
+    });
+  }
+
+  menu.replaceChildren(
+    h('b', null, `${selItems.length} selected`),
+    btn('Create group', () => openCreateGroupDialog(selection.ids)),
+    btn('Group into a collection', () => openCollectionDialog({ memberIds: selection.ids })),
+    addSel,
+    btn('Clear selection', () => {
+      selection = { type: null, ids: [] };
+      render();
+    })
+  );
+  menu.hidden = false;
+
+  const vw = view.clientWidth;
+  const vh = view.clientHeight;
+  const mw = menu.offsetWidth;
+  const mh = menu.offsetHeight;
+  const left = clamp(8, Math.max(8, vw - mw - 8), sLeft);
+  let top = sTop - mh - 10;
+  if (top < 8) top = Math.min(vh - mh - 8, sBottom + 10);
+  menu.style.left = left + 'px';
+  menu.style.top = Math.max(8, top) + 'px';
+}
+
+/* ==================== POINTER INTERACTION ==================== */
+const activePointers = new Map();
+let pinchStart = null;
+
+function setupCanvasEvents() {
+  const { view, marquee } = canvasEls;
+
+  view.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.button !== 1) return;
+    if (e.target.closest('.tray') || e.target.closest('.menu')) return;
+
+    const resBox = document.getElementById('results');
+    if (resBox) resBox.hidden = true;
+    if (document.activeElement && document.activeElement !== view && !document.activeElement.classList.contains('node')) {
+      document.activeElement.blur();
+    }
+
+    try { view.setPointerCapture(e.pointerId); } catch {}
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      const cam = getCamera();
+      pinchStart = { dist, midX, midY, cam: { ...cam } };
+      dragState = { kind: 'pinch', moved: true };
+      return;
+    }
+
+    const cam = getCamera();
+    const w = screenToWorld(e.clientX, e.clientY);
+    const nodeEl = e.target.closest('.node[data-id]');
+    const handleEl = e.target.closest('.handle');
+    const stubEl = e.target.closest('.node.stub[data-stub]');
+    const edgeEl = e.target.closest('[data-edge]');
+    const groupEl = e.target.closest('[data-group]');
+
+    if (placingCardId || connectSourceId) {
+      dragState = {
+        kind: 'pan',
+        startX: e.clientX, startY: e.clientY,
+        camX: cam.x, camY: cam.y,
+        moved: false,
+        hitNodeId: nodeEl ? nodeEl.dataset.id : null,
+        wx: w.x, wy: w.y
+      };
+      return;
+    }
+
+    if (handleEl && nodeEl) {
+      dragState = {
+        kind: 'link',
+        sourceId: nodeEl.dataset.id,
+        startX: e.clientX, startY: e.clientY,
+        wx: w.x, wy: w.y,
+        moved: false
+      };
+      return;
+    }
+
+    if (stubEl) {
+      dragState = { kind: 'stub', farId: stubEl.dataset.stub, startX: e.clientX, startY: e.clientY, moved: false };
+      return;
+    }
+
+    if (nodeEl) {
+      const nid = nodeEl.dataset.id;
+      const inSel = selection.type === 'item' && selection.ids.includes(nid);
+      const ids = inSel ? new Set(selection.ids) : new Set([nid]);
+      const orig = new Map();
+      for (const id of ids) {
+        const it = getItem(id);
+        if (it) orig.set(id, { x: it.x, y: it.y });
+      }
+      dragState = {
+        kind: 'node',
+        nid,
+        ids,
+        orig,
+        startX: e.clientX, startY: e.clientY,
+        moved: false,
+        dropTargetId: null,
+        shift: e.shiftKey
+      };
+      return;
+    }
+
+    if (edgeEl) {
+      dragState = { kind: 'edge', edgeId: edgeEl.dataset.edge, startX: e.clientX, startY: e.clientY, moved: false };
+      return;
+    }
+
+    if (e.shiftKey) {
+      dragState = {
+        kind: 'box',
+        startX: e.clientX, startY: e.clientY,
+        curX: e.clientX, curY: e.clientY,
+        moved: false
+      };
+      return;
+    }
+
+    if (groupEl) {
+      dragState = {
+        kind: 'pan',
+        startX: e.clientX, startY: e.clientY,
+        camX: cam.x, camY: cam.y,
+        moved: false,
+        groupId: groupEl.dataset.group
+      };
+      return;
+    }
+
+    dragState = {
+      kind: 'pan',
+      startX: e.clientX, startY: e.clientY,
+      camX: cam.x, camY: cam.y,
+      moved: false,
+      wx: w.x, wy: w.y
+    };
+  });
+
+  view.addEventListener('pointermove', (e) => {
+    if (activePointers.has(e.pointerId)) {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    if (placingCardId && (!dragState || dragState.kind !== 'pinch')) {
+      const w = screenToWorld(e.clientX, e.clientY);
+      const gx = snap(w.x - W / 2);
+      const gy = snap(w.y - H / 2);
+      if (!dragState) {
+        dragState = { kind: 'hover', ghostX: gx, ghostY: gy };
+      } else {
+        dragState.ghostX = gx;
+        dragState.ghostY = gy;
+      }
+      if (!dragState.moved) drawCanvas();
+    }
+
+    if (!dragState || dragState.kind === 'hover') return;
+
+    if (dragState.kind === 'pinch' && activePointers.size >= 2 && pinchStart) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      const rect = view.getBoundingClientRect();
+      const newK = clamp(ZOOM_MIN, ZOOM_MAX, pinchStart.cam.k * (dist / pinchStart.dist));
+      const wx = (pinchStart.midX - rect.left - pinchStart.cam.x) / pinchStart.cam.k;
+      const wy = (pinchStart.midY - rect.top - pinchStart.cam.y) / pinchStart.cam.k;
+      cameras.set(level, {
+        x: midX - rect.left - wx * newK,
+        y: midY - rect.top - wy * newK,
+        k: newK
+      });
+      applyCamera();
+      positionMultiMenu();
+      return;
+    }
+
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+    if (!dragState.moved && Math.hypot(dx, dy) >= DRAG_THRESH) {
+      dragState.moved = true;
+    }
+    if (!dragState.moved) return;
+
+    const cam = getCamera();
+    if (dragState.kind === 'pan') {
+      cameras.set(level, { x: dragState.camX + dx, y: dragState.camY + dy, k: cam.k });
+      applyCamera();
+      positionMultiMenu();
+    } else if (dragState.kind === 'node') {
+      for (const [id, o] of dragState.orig.entries()) {
+        const it = getItem(id);
+        if (it) {
+          it.x = snap(o.x + dx / cam.k);
+          it.y = snap(o.y + dy / cam.k);
+        }
+      }
+      const w = screenToWorld(e.clientX, e.clientY);
+      const items = children(level);
+      const hasDraggedColl = Array.from(dragState.ids).some(id => isColl(getItem(id)));
+      let target = null;
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        if (dragState.ids.has(it.id)) continue;
+        if (w.x >= it.x && w.x <= it.x + W && w.y >= it.y && w.y <= it.y + H) {
+          if (hasDraggedColl && !isColl(it)) target = null;
+          else target = it.id;
+          break;
+        }
+      }
+      dragState.dropTargetId = target;
+      drawCanvas();
+    } else if (dragState.kind === 'link') {
+      const w = screenToWorld(e.clientX, e.clientY);
+      dragState.wx = w.x;
+      dragState.wy = w.y;
+      drawCanvas();
+    } else if (dragState.kind === 'box') {
+      dragState.curX = e.clientX;
+      dragState.curY = e.clientY;
+      const rect = view.getBoundingClientRect();
+      const x0 = Math.min(dragState.startX, dragState.curX) - rect.left;
+      const y0 = Math.min(dragState.startY, dragState.curY) - rect.top;
+      const w = Math.abs(dragState.curX - dragState.startX);
+      const hBox = Math.abs(dragState.curY - dragState.startY);
+      marquee.hidden = false;
+      marquee.style.left = x0 + 'px';
+      marquee.style.top = y0 + 'px';
+      marquee.style.width = w + 'px';
+      marquee.style.height = hBox + 'px';
+    }
+  });
+
+  const endPointer = (e, cancelled) => {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) pinchStart = null;
+    if (!dragState || dragState.kind === 'hover') return;
+    const ds = dragState;
+    dragState = null;
+    marquee.hidden = true;
+
+    if (cancelled) {
+      if (ds.kind === 'node' && ds.moved) {
+        const now = Date.now();
+        for (const id of ds.ids) {
+          const it = getItem(id);
+          if (it) it.movedAt = now;
+        }
+        save();
+      }
+      drawCanvas();
+      return;
+    }
+
+    const now = Date.now();
+
+    if (placingCardId && ds.kind === 'pan' && !ds.moved) {
+      if (ds.hitNodeId) {
+        const hit = getItem(ds.hitNodeId);
+        if (hit && isColl(hit)) {
+          level = hit.id;
+          selection = { type: null, ids: [] };
+          render();
+          return;
+        }
+      }
+      const pc = getCard(placingCardId);
+      if (pc) {
+        const w = screenToWorld(e.clientX, e.clientY);
+        const [fx, fy] = freeSpot(level, w.x - W / 2, w.y - H / 2);
+        pc.placed = true;
+        pc.parent = level;
+        pc.x = fx;
+        pc.y = fy;
+        touch(pc);
+        settleWithToast(level);
+        placingCardId = null;
+        selection = { type: 'item', ids: [pc.id] };
+        render();
+      }
+      return;
+    }
+
+    if (connectSourceId && ds.kind === 'pan' && !ds.moved) {
+      if (ds.hitNodeId && ds.hitNodeId !== connectSourceId) {
+        const hit = getItem(ds.hitNodeId);
+        const isDbl = lastClickInfo.target === 'connColl' && lastClickInfo.id === ds.hitNodeId && (now - lastClickInfo.time) < DBL_MS;
+        lastClickInfo = { time: now, target: 'connColl', id: ds.hitNodeId };
+        if (isDbl && hit && isColl(hit)) {
+          level = hit.id;
+          render();
+          return;
+        }
+        const src = connectSourceId;
+        connectSourceId = null;
+        openConnectionDialog(src, ds.hitNodeId);
+      }
+      return;
+    }
+
+    if (ds.kind === 'link') {
+      if (ds.moved) {
+        const w = screenToWorld(e.clientX, e.clientY);
+        const items = children(level);
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i];
+          if (it.id !== ds.sourceId && w.x >= it.x && w.x <= it.x + W && w.y >= it.y && w.y <= it.y + H) {
+            openConnectionDialog(ds.sourceId, it.id);
+            return;
+          }
+        }
+      }
+      drawCanvas();
+      return;
+    }
+
+    if (ds.kind === 'stub' && !ds.moved) {
+      revealItem(ds.farId);
+      return;
+    }
+
+    if (ds.kind === 'edge' && !ds.moved) {
+      selection = { type: 'edge', ids: [ds.edgeId] };
+      render();
+      return;
+    }
+
+    if (ds.kind === 'box') {
+      if (ds.moved) {
+        const p1 = screenToWorld(Math.min(ds.startX, ds.curX), Math.min(ds.startY, ds.curY));
+        const p2 = screenToWorld(Math.max(ds.startX, ds.curX), Math.max(ds.startY, ds.curY));
+        const hits = children(level).filter(it =>
+          it.x < p2.x && it.x + W > p1.x && it.y < p2.y && it.y + H > p1.y
+        ).map(it => it.id);
+        selection = hits.length > 0 ? { type: 'item', ids: hits } : { type: null, ids: [] };
+        render();
+      }
+      return;
+    }
+
+    if (ds.kind === 'node') {
+      if (ds.moved) {
+        if (ds.dropTargetId) {
+          const target = getItem(ds.dropTargetId);
+          if (target && isColl(target)) {
+            const dragged = Array.from(ds.ids).map(getItem).filter(Boolean);
+            for (const it of dragged) {
+              const [fx, fy] = freeSpot(target.id, 0, 0, new Set([it.id]));
+              it.parent = target.id;
+              it.x = fx;
+              it.y = fy;
+              it.movedAt = now;
+            }
+            save();
+            settle(target.id);
+            selection = { type: 'item', ids: [target.id] };
+            render();
+            toast(dragged.length === 1
+              ? `Moved “${itemTitle(dragged[0])}” into “${target.name}”.`
+              : `Moved ${dragged.length} items into “${target.name}”.`);
+            return;
+          } else if (target && !isColl(target)) {
+            // Snap back and open Group into a collection
+            for (const [id, o] of ds.orig.entries()) {
+              const it = getItem(id);
+              if (it) { it.x = o.x; it.y = o.y; }
+            }
+            drawCanvas();
+            openCollectionDialog({
+              memberIds: [target.id, ...Array.from(ds.ids)],
+              pos: { x: target.x, y: target.y }
+            });
+            return;
+          }
+        }
+        for (const id of ds.ids) {
+          const it = getItem(id);
+          if (it) it.movedAt = now;
+        }
+        save();
+        settleWithToast(level);
+        drawCanvas();
+        return;
+      }
+
+      // Node not moved
+      if (addGroupId) {
+        const g = getGroup(addGroupId);
+        if (g) {
+          addItemsToGroup([ds.nid], g);
+          render();
+        }
+        return;
+      }
+
+      const it = getItem(ds.nid);
+      const isDbl = lastClickInfo.target === 'node' && lastClickInfo.id === ds.nid && (now - lastClickInfo.time) < DBL_MS;
+      lastClickInfo = { time: now, target: 'node', id: ds.nid };
+      if (isDbl && it && isColl(it)) {
+        level = it.id;
+        selection = { type: null, ids: [] };
+        render();
+        return;
+      }
+
+      if (ds.shift) {
+        const cur = selection.type === 'item' ? selection.ids.slice() : [];
+        const idx = cur.indexOf(ds.nid);
+        if (idx >= 0) cur.splice(idx, 1);
+        else cur.push(ds.nid);
+        selection = cur.length > 0 ? { type: 'item', ids: cur } : { type: null, ids: [] };
+      } else {
+        selection = { type: 'item', ids: [ds.nid] };
+      }
+      render();
+      return;
+    }
+
+    if (ds.kind === 'pan' && !ds.moved) {
+      if (ds.groupId) {
+        selection = { type: 'group', ids: [ds.groupId] };
+        render();
+        return;
+      }
+      const isDbl = lastClickInfo.target === 'empty' && (now - lastClickInfo.time) < DBL_MS;
+      lastClickInfo = { time: now, target: 'empty', id: null };
+      if (isDbl) {
+        const w = screenToWorld(e.clientX, e.clientY);
+        openSessionForm('log', { pos: { x: w.x - W / 2, y: w.y - H / 2 } });
+        return;
+      }
+      if (selection.type !== null) {
+        selection = { type: null, ids: [] };
+        render();
+      }
+    }
+  };
+
+  view.addEventListener('pointerup', (e) => endPointer(e, false));
+  view.addEventListener('pointercancel', (e) => endPointer(e, true));
+
+  view.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const cam = getCamera();
+    const rect = view.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const wx = (mx - cam.x) / cam.k;
+    const wy = (my - cam.y) / cam.k;
+    const newK = clamp(ZOOM_MIN, ZOOM_MAX, cam.k * Math.exp(-e.deltaY * 0.0015));
+    cameras.set(level, { x: mx - wx * newK, y: my - wy * newK, k: newK });
+    applyCamera();
+    positionMultiMenu();
+  }, { passive: false });
+}
+
+/* ==================== LAYER 1: SCREENS ==================== */
+function renderHome() {
+  const t = getTimer();
+  let timerBtn;
+  if (!t) {
+    timerBtn = btn('Start study session', () => {
+      setTimer({ startedAt: Date.now(), breaks: [] });
+      screen = 'timer';
+      render();
+    });
+  } else if (t.stoppedAt === undefined) {
+    timerBtn = btn('Return to running session', () => {
+      screen = 'timer';
+      render();
+    }, { class: 'cream' });
+  } else {
+    timerBtn = btn('Finish unsaved session', () => {
+      openSessionForm('timed');
+    }, { class: 'cream' });
+  }
+
+  const totalCards = data.cards.length;
+  const changedSinceBackup = data.cards.filter(c => c.updatedAt > data.lastBackup).length;
+
+  return h('div', { class: 'page' },
+    h('div', { class: 'home' }, [
+      h('h1', null, 'Learning Graph'),
+      btn('View your learning', () => {
+        level = null;
+        selection = { type: null, ids: [] };
+        screen = 'graph';
+        render();
+      }, { class: 'main' }),
+      h('div', { class: 'row' }, [
+        timerBtn,
+        btn('Log session', () => openSessionForm('log'))
+      ]),
+      h('div', { class: 'row' }, [
+        btn('Upload folder', triggerUpload),
+        btn('Download file', downloadBackup)
+      ]),
+      h('div', { class: 'dim' }, `${totalCards} ${totalCards === 1 ? 'session' : 'sessions'} saved in this browser`),
+      changedSinceBackup >= 5 ? h('div', { class: 'notice' }, `${changedSinceBackup} sessions have changed since your last download. Download a backup.`) : null,
+      saveFailed ? h('div', { class: 'notice' }, 'This browser is not saving data. Download your file before closing.') : null
+    ])
+  );
+}
+
+function renderTimer() {
+  const t = getTimer();
+  if (!t) {
+    screen = 'home';
+    return renderHome();
+  }
+
+  const heading = h('h2', null, 'Studying');
+  const clockEl = h('div', { class: 'clock' }, '00:00:00');
+  const subEl = h('div', { class: 'dim' }, '');
+  const breakBtn = btn('Take break', () => {
+    const cur = structuredClone(getTimer());
+    if (!cur) return;
+    const st = timerStats(cur);
+    if (st.onBreak) {
+      cur.breaks[cur.breaks.length - 1].end = Date.now();
+    } else {
+      cur.breaks.push({ start: Date.now() });
+    }
+    setTimer(cur);
+    refresh();
+  });
+
+  const refresh = () => {
+    const cur = getTimer();
+    if (!cur) return;
+    const st = timerStats(cur);
+    heading.textContent = st.onBreak ? 'On a break' : 'Studying';
+    clockEl.textContent = fmtClock(st.studySec);
+    subEl.textContent = `Break time ${fmtClock(st.breakSec)} · Breaks taken: ${st.breakCount}`;
+    breakBtn.textContent = st.onBreak ? 'Resume' : 'Take break';
+  };
+  refresh();
+  timerInterval = setInterval(refresh, 500);
+
+  return h('div', { class: 'page' },
+    h('div', { class: 'home' }, [
+      heading,
+      clockEl,
+      subEl,
+      h('div', { class: 'row' }, [
+        breakBtn,
+        btn('Stop', () => {
+          const cur = structuredClone(getTimer());
+          if (cur) {
+            const now = Date.now();
+            const lastB = cur.breaks[cur.breaks.length - 1];
+            if (lastB && lastB.end === undefined) lastB.end = now;
+            cur.stoppedAt = now;
+            setTimer(cur);
+          }
+          screen = 'home';
+          render();
+          openSessionForm('timed');
+        }, { class: 'cream' }),
+        btn('Home', () => {
+          screen = 'home';
+          render();
+        }),
+        btn('Discard session', () => {
+          ask('Discard this session?', 'The time recorded so far will be lost.', [
+            ['Discard', () => {
+              setTimer(null);
+              screen = 'home';
+              render();
+            }],
+            ['Keep', null]
+          ]);
+        })
+      ])
+    ])
+  );
+}
+
+function renderGraph() {
+  const chain = parentChain(level);
+  const crumbs = [
+    btn('All', () => {
+      level = null;
+      selection = { type: null, ids: [] };
+      render();
+    })
+  ];
+  for (const col of chain) {
+    crumbs.push(h('span', { class: 'dim' }, '>'));
+    crumbs.push(btn(col.name, () => {
+      level = col.id;
+      selection = { type: null, ids: [] };
+      render();
+    }));
+  }
+
+  const resultsBox = h('div', { id: 'results', hidden: true });
+  const searchIn = h('input', { type: 'search', placeholder: 'Search everything', value: searchQuery });
+
+  const updateSearch = () => {
+    searchQuery = searchIn.value;
+    const { results, matchedIds } = searchAll(searchQuery);
+    searchMatchedIds = matchedIds;
+    resultsBox.replaceChildren();
+    if (!searchQuery.trim()) {
+      resultsBox.hidden = true;
+      drawCanvas();
+      return;
+    }
+    resultsBox.hidden = false;
+    if (results.length === 0) {
+      resultsBox.appendChild(h('div', { class: 'dim', style: 'padding:8px 12px' }, 'No matches. Try a shorter word.'));
+    } else {
+      for (const r of results) {
+        resultsBox.appendChild(btn('', () => {
+          resultsBox.hidden = true;
+          if (r.kind === 'item') revealItem(r.id);
+          else if (r.kind === 'group') revealGroup(r.id);
+          else if (r.kind === 'edge') revealConnection(r.id);
+        }, null));
+        resultsBox.lastChild.append(
+          h('b', { style: 'display:block' }, r.title),
+          h('span', { class: 'dim', style: 'font-size:12px' }, `${r.where} · ${r.snippet}`)
+        );
+      }
+    }
+    drawCanvas();
+  };
+
+  searchIn.addEventListener('input', updateSearch);
+  searchIn.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const first = resultsBox.querySelector('button');
+      if (first) first.click();
+    } else if (e.key === 'Escape') {
+      searchQuery = '';
+      searchIn.value = '';
+      updateSearch();
+      searchIn.blur();
+    }
+  });
+
+  const bar = h('header', { class: 'bar' }, [
+    btn('Home', () => { screen = 'home'; render(); }),
+    h('nav', { class: 'crumbs' }, crumbs),
+    h('div', { class: 'searchwrap' }, [searchIn, resultsBox]),
+    btn('+ Card', () => {
+      const view = canvasEls.view;
+      const w = screenToWorld(view.getBoundingClientRect().left + view.clientWidth / 2, view.getBoundingClientRect().top + view.clientHeight / 2);
+      openSessionForm('log', { pos: { x: w.x - W / 2, y: w.y - H / 2 } });
+    }),
+    btn('+ Collection', () => {
+      const view = canvasEls.view;
+      const w = screenToWorld(view.getBoundingClientRect().left + view.clientWidth / 2, view.getBoundingClientRect().top + view.clientHeight / 2);
+      openCollectionDialog({ pos: { x: w.x - W / 2, y: w.y - H / 2 } });
+    }),
+    btn('Time', openTimeDialog),
+    btn('Fit', () => { fitCamera(); drawCanvas(); }),
+    btn('Upload folder', triggerUpload),
+    btn('Download', downloadBackup)
+  ]);
+
+  const svg = h('svg', { id: 'edges' });
+  const world = h('div', { id: 'world' }, svg);
+  const empty = h('div', { class: 'empty' }, 'Nothing here yet. Double-click the grid or press “+ Card” to add a session.');
+  const tray = h('div', { class: 'tray' });
+  const hint = h('div', { class: 'hint' }, 'Drag to pan · Scroll to zoom · Shift-click or shift-drag to select several, then make a group · Drop a card on another to make a collection · Drag a card’s square to connect');
+  const menu = h('div', { class: 'menu', hidden: true });
+  const marquee = h('div', { id: 'marquee', hidden: true });
+  const view = h('div', { id: 'view' }, [world, empty, tray, hint, menu, marquee]);
+
+  canvasEls = { view, world, svg, empty, tray, hint, menu, marquee };
+  setupCanvasEvents();
+
+  const panel = renderPanel();
+  const mainArea = h('div', { class: 'main-area' }, [view, panel]);
+  const root = h('div', { class: 'graph' }, [bar, mainArea]);
+
+  requestAnimationFrame(() => {
+    if (screen === 'graph' && canvasEls && canvasEls.view === view) {
+      drawCanvas();
+    }
+  });
+  return root;
+}
+
+function render() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  canvasEls = null;
+  let tree;
+  if (screen === 'home') tree = renderHome();
+  else if (screen === 'timer') tree = renderTimer();
+  else tree = renderGraph();
+  appEl.replaceChildren(tree);
+  if (screen === 'graph') drawCanvas();
+}
+
+/* ==================== GLOBAL EVENTS & STARTUP ==================== */
+document.addEventListener('keydown', (e) => {
+  if (currentModal) return; // Escape does nothing while a dialog is open
+  if (e.key === 'Escape' && screen === 'graph') {
+    if (placingCardId || connectSourceId || addGroupId || selection.type !== null) {
+      placingCardId = null;
+      connectSourceId = null;
+      addGroupId = null;
+      selection = { type: null, ids: [] };
+      render();
+    }
+  } else if (e.key === 'Enter' && screen === 'graph') {
+    const active = document.activeElement;
+    if (active && active.classList.contains('node') && active.dataset.id) {
+      const id = active.dataset.id;
+      const it = getItem(id);
+      if (it && isColl(it) && selection.type === 'item' && selection.ids.length === 1 && selection.ids[0] === id) {
+        level = id;
+        selection = { type: null, ids: [] };
+        render();
+      } else if (it) {
+        selection = { type: 'item', ids: [id] };
+        render();
+      }
+    }
+  }
+});
+
+window.addEventListener('storage', (e) => {
+  if (e.key === DATA_KEY) {
+    data = loadData();
+    if (level !== null && !getColl(level)) level = null;
+    selection = { type: null, ids: [] };
+    render();
+  }
+});
+
+initData().then((loaded) => {
+  data = loaded;
+  if (idbUnavailable) {
+    toast('IndexedDB is unavailable. Using browser localStorage fallback (PDFs will last only until this tab closes).');
+  }
+  render();
+});
+
+})();
+</script>
+</body>
+</html>
